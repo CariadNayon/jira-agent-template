@@ -154,9 +154,7 @@ def client(monkeypatch):
             stored.update(skills)
 
     monkeypatch.setattr(web, "user_client", lambda token: object())
-    monkeypatch.setattr(runtime, "user_client", lambda token: object())
-    monkeypatch.setattr(web, "PersonalSkillStore", FakeStore)
-    monkeypatch.setattr(runtime, "PersonalSkillStore", FakeStore)
+    monkeypatch.setattr("jira_agent.platform.databricks.skill_store", lambda email, token: FakeStore(None, email))
     app = FastAPI()
     web.install(app)
     c = TestClient(app, headers={"x-forwarded-email": "web-test@example.com", "x-forwarded-access-token": "t"})

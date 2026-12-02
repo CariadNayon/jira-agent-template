@@ -33,7 +33,7 @@ def check_xlsx_size(archive: zipfile.ZipFile) -> None:
 
 
 def json_value(value):
-    import pandas as pd  # existing MLflow dependency
+    import pandas as pd
     if value is None or pd.isna(value):
         return None
     if isinstance(value, (date, datetime)):

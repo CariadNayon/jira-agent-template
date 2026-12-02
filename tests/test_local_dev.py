@@ -1,16 +1,14 @@
-"""Lokale Entwicklung ohne Databricks: Dateiablage, simulierter Katalog, JIRA_TOKEN aus .env, eigene App-Namen."""
+"""Lokale Entwicklung ohne Databricks: Dateiablage, JIRA_TOKEN aus .env, eigene App-Namen."""
 import json
 
 import pytest
 from fastapi.testclient import TestClient
 
-from jira_agent import registry
 from jira_agent.state import logout
 
 
 @pytest.fixture
 def local_client(monkeypatch):
-    monkeypatch.setenv("JIRA_AGENT_LOCAL_MODE", "1")
     monkeypatch.delenv("DATABRICKS_APP_NAME", raising=False)
     monkeypatch.delenv("DATABRICKS_RUNTIME_VERSION", raising=False)
     from fastapi import FastAPI
@@ -44,31 +42,6 @@ def test_settings_and_skills_survive_restart(local_client, tmp_path):
     assert local_client.delete("/jira/api/skills/bugs", headers=JSON).status_code == 200
     logout("local")
     assert "bugs" not in _skill_names(local_client)
-
-
-def test_local_catalog_versions_and_owner(local_client, tmp_path, monkeypatch):
-    monkeypatch.setattr(registry, "enabled", lambda: True)
-    assert local_client.put("/jira/api/skills/bugs", json=SKILL).status_code == 200
-
-    first = local_client.post("/jira/api/registry/skills/bugs/publish", json={}).json()
-    assert (first["version"], first["unchanged"]) == (1, False)
-    again = local_client.post("/jira/api/registry/skills/bugs/publish", json={}).json()
-    assert again["unchanged"] is True
-    local_client.put("/jira/api/skills/bugs", json={**SKILL, "anleitung": "Neue Anleitung für offene Bugs."})
-    assert local_client.post("/jira/api/registry/skills/bugs/publish", json={}).json()["version"] == 2
-    assert "(local)" in local_client.get("/jira/api/registry").json()["location"]
-
-    catalog = tmp_path / ".local" / "catalog.json"
-    rows = json.loads(catalog.read_text(encoding="utf-8"))
-    rows.append({**rows[0], "skill_name": "fremd", "owner": "someone@example.com"})
-    catalog.write_text(json.dumps(rows), encoding="utf-8")
-    denied = local_client.post("/jira/api/registry/skills/fremd/remove", json={})
-    assert denied.status_code == 409
-
-    removed = local_client.post("/jira/api/registry/skills/bugs/remove", json={}).json()
-    assert removed["removed"] is True
-    remaining = {r["skill_name"] for r in json.loads(catalog.read_text(encoding="utf-8"))}
-    assert remaining == {"fremd"}
 
 
 def test_jira_token_from_env_connects_until_disconnect(local_client, monkeypatch):
@@ -113,37 +86,11 @@ def test_merge_skills_never_overwrites():
 
 
 
-def test_local_mode_sends_no_traces_to_databricks(monkeypatch):
-    import mlflow
-
-    from agent_server.agent import configure_tracing
-
-    calls = []
-    monkeypatch.setattr(mlflow.openai, "autolog", lambda *a, **k: calls.append("autolog"))
-    monkeypatch.setattr(mlflow.tracing, "disable", lambda: calls.append("disable"))
-    monkeypatch.delenv("DATABRICKS_APP_NAME", raising=False)
-    monkeypatch.delenv("DATABRICKS_RUNTIME_VERSION", raising=False)
-
-    monkeypatch.setenv("JIRA_AGENT_LOCAL_MODE", "1")
-    assert configure_tracing() is False
-    monkeypatch.setenv("JIRA_AGENT_LOCAL_MODE", "0")
-    assert configure_tracing() is True
-    assert calls == ["disable", "autolog"]
-
-
-def test_local_team_key_error_explains_expired_databricks_login(monkeypatch):
+def test_missing_team_key_names_the_env_variable(monkeypatch):
     from jira_agent import llm
 
-    def expired(*_):
-        raise ValueError("default auth: cannot get access token: refresh token is invalid")
-
-    monkeypatch.setenv("JIRA_AGENT_LOCAL_MODE", "1")
-    monkeypatch.setenv("DATABRICKS_CONFIG_PROFILE", "myprofile")
-    monkeypatch.delenv("DATABRICKS_APP_NAME", raising=False)
-    monkeypatch.delenv("DATABRICKS_RUNTIME_VERSION", raising=False)
     monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
-    monkeypatch.setattr(llm, "get_app_secret", expired)
-    monkeypatch.setattr(llm, "_central_key", {})
-    with pytest.raises(RuntimeError, match="databricks auth login --profile myprofile"):
+    with pytest.raises(RuntimeError, match="AZURE_OPENAI_KEY"):
         llm.central_key({})
-
+    monkeypatch.setenv("AZURE_OPENAI_KEY", " team-key ")
+    assert llm.central_key({}) == "team-key"

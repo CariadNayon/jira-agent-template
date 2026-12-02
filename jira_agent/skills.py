@@ -11,21 +11,17 @@ Format (Markdown mit Kopfteil):
 
 Quellen:
 - Team-Skills: Dateien in skills/ im Repo (für alle Nutzer, kommen per Deploy)
-- Persönliche Skills: im Zahnrad angelegt, gespeichert in /Users/<email>/.jira-agent/skills.json (mit dem
-  Token des Nutzers, nur für ihn). Teilen: "Publish to catalog" (docs/REGISTRY.md).
+- Persönliche Skills: im Zahnrad angelegt, gespeichert über den Plattform-Adapter (lokal .local/skills.json,
+  auf Databricks im Workspace-Ordner des Nutzers). Teilen: Skill herunterladen und im Repo unter skills/ ablegen.
 """
 from __future__ import annotations
 
-import io
-import json
 import re
 import copy
 from functools import lru_cache
 from pathlib import Path
 
 import yaml
-
-from jira_agent.settings_store import settings_path
 
 TEAM_DIR = Path(__file__).resolve().parent.parent / "skills"
 NAME_RE = re.compile(r"[a-z0-9][a-z0-9-]{1,39}")
@@ -180,28 +176,3 @@ def personal_skills_from_json(raw) -> dict[str, dict]:
 def personal_skills_to_json(skills: dict[str, dict]) -> list[dict]:
     return [{k: s[k] for k in ("name", "beschreibung", "anleitung")} for s in skills.values()]
 
-
-class PersonalSkillStore:
-    """Persönliche Skills im Home-Ordner des Nutzers (mit seinem Token)."""
-
-    def __init__(self, user_client, email: str):
-        self.w = user_client
-        self.path = settings_path(email).rsplit("/", 1)[0] + "/skills.json"
-
-    def load(self) -> dict[str, dict]:
-        from databricks.sdk.errors import NotFound, ResourceDoesNotExist
-
-        try:
-            with self.w.workspace.download(self.path) as f:
-                raw = json.loads(f.read().decode("utf-8"))
-        except (NotFound, ResourceDoesNotExist):
-            return {}
-        return personal_skills_from_json(raw)
-
-    def save(self, skills: dict[str, dict]) -> None:
-        from databricks.sdk.service.workspace import ImportFormat
-
-        data = personal_skills_to_json(skills)
-        self.w.workspace.mkdirs(self.path.rsplit("/", 1)[0])
-        self.w.workspace.upload(self.path, io.BytesIO(json.dumps(data, ensure_ascii=False, indent=2).encode()),
-                                format=ImportFormat.AUTO, overwrite=True)

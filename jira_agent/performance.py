@@ -98,7 +98,7 @@ class PerformanceHooks(RunHooksBase):
         self._first_text = True
 
     def observe_stream(self, event):
-        # The existing MLflow bridge yields both raw dictionaries and event models.
+        # Stream consumers pass both raw dictionaries and event models.
         elapsed = (time.perf_counter()-self.performance.started)*1000
         if self._first_event:
             self.performance.add('first_event_ms', elapsed)

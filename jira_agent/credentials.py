@@ -12,7 +12,7 @@ import time
 
 from jira_agent import BUNDLE, CFG
 from jira_agent.jira_client import JiraClient, JiraError
-from jira_agent.settings_store import settings_path
+from jira_agent.platform import databricks, local_mode_active
 
 _KEY_ENV = 'JIRA_TOKEN_ENCRYPTION_KEY'
 _MAX_BYTES = 16 * 1024
@@ -66,7 +66,6 @@ def cipher():
     if not key:
         return None
     try:
-        # Already supplied by MLflow; no additional package or service is needed.
         from cryptography.fernet import Fernet
         return Fernet(key.encode('ascii'))
     except (ValueError, UnicodeError, ImportError):
@@ -100,7 +99,7 @@ class JiraTokenStore:
         app = os.environ.get('DATABRICKS_APP_NAME') or BUNDLE.get('app_name', 'jira-agent')
         self.binding = {'owner': email.casefold(), 'app': app, 'jira': CFG['jira']['base_url'].rstrip('/')}
         store_id = hashlib.sha256(json.dumps([app, self.binding['jira']]).encode()).hexdigest()[:32]
-        self.path = settings_path(email).rsplit('/', 1)[0] + f'/credentials/{store_id}.enc'
+        self.path = databricks.user_folder(email) + f'/credentials/{store_id}.enc'
 
     def save(self, token: str) -> int:
         from databricks.sdk.service.workspace import ImportFormat
@@ -199,7 +198,6 @@ def restore_local_jira(state) -> None:
 
 def restore_jira(state, email: str, user_token: str | None):
     """Restore once per memory session, with a short backoff for service failures."""
-    from jira_agent.runtime import local_mode_active
     if local_mode_active():
         restore_local_jira(state)
         return
@@ -210,9 +208,8 @@ def restore_jira(state, email: str, user_token: str | None):
             return
         if time.monotonic() < state.jira_restore_retry_at:
             return
-        from jira_agent.runtime import user_client
         try:
-            saved = JiraTokenStore(user_client(user_token), email).load()
+            saved = JiraTokenStore(databricks.user_client(user_token), email).load()
             if saved is None:
                 state.jira_restore_checked = True
                 return

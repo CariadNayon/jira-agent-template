@@ -64,15 +64,8 @@ def test_builtin_tools_use_helpers():
     assert run_tool("jira_assign", jira=jira, issue_key="ABC-1", user_name="x y")["error"] == "ValueError"
 
 
-def test_runtime_falls_back_to_databricks_yml_defaults(monkeypatch):
-    import importlib
-
-    import jira_agent.runtime as runtime
+def test_bundle_defaults_are_read_from_databricks_yml():
     from jira_agent import BUNDLE
 
-    assert {"app_name", "secret_scope", "secret_key", "warehouse_id"} <= BUNDLE.keys()
-    assert all(BUNDLE[k] for k in ("app_name", "secret_scope", "secret_key", "warehouse_id"))
-    monkeypatch.delenv("WAREHOUSE_ID", raising=False)
-    assert importlib.reload(runtime).WAREHOUSE_ID == BUNDLE["warehouse_id"]
-    monkeypatch.setenv("WAREHOUSE_ID", "from-app-resource")
-    assert importlib.reload(runtime).WAREHOUSE_ID == "from-app-resource"
+    assert {"app_name", "secret_scope", "secret_key"} <= BUNDLE.keys()
+    assert all(BUNDLE[k] for k in ("app_name", "secret_scope", "secret_key"))

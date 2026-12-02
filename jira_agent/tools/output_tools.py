@@ -1,6 +1,6 @@
 """Diagramme und Datei-Exporte. Ergebnisse liegen nur im Speicher des Nutzers und laufen ab.
 
-Die Daten holt das Tool selbst (SELECT bzw. JQL) – das Modell kann keine Zahlen erfinden.
+Die Daten holt das Tool selbst (JQL bzw. hochgeladene Tabelle) – das Modell kann keine Zahlen erfinden.
 Rückgabe enthält "markdown" (Bild bzw. Download-Link), das der Agent unverändert ausgibt.
 """
 from __future__ import annotations
@@ -13,7 +13,6 @@ import threading
 from typing import Literal
 
 from jira_agent import CFG
-from jira_agent.data import check_readonly_sql
 from jira_agent.tools import ToolContext, tool
 from jira_agent.tools.jira_tools import export_issues
 
@@ -34,29 +33,6 @@ def _num(value):
         return number if math.isfinite(number) else None
     except (TypeError, ValueError):
         return None
-
-
-def _sql_result(ctx: ToolContext, sql: str) -> dict:
-    if ctx.sql is None:
-        raise RuntimeError("No tables enabled. Please select tables under Settings → Data sources.")
-    return ctx.sql.query(check_readonly_sql(sql, ctx.selected_tables), row_limit=_EXPORT_ROWS)
-
-
-@tool(needs=["sql", "files"])
-def create_chart(ctx: ToolContext, sql: str, chart_type: Literal["bar", "line", "pie", "scatter"], x: str, y: str,
-                 title: str = "") -> dict:
-    """Creates a chart (PNG) from exactly one read-only SELECT on enabled tables.
-    The SELECT should already aggregate the data (e.g. GROUP BY); at most 50 points.
-
-    sql: SELECT on enabled tables
-    chart_type: chart type
-    x: category or X-axis column
-    y: numeric value column
-    title: chart title"""
-    res = _sql_result(ctx, sql)
-    if "error" in res:
-        return res
-    return chart_from_result(ctx.files,res,chart_type,x,y,title)
 
 
 def chart_from_result(files, res: dict, chart_type: str, x: str, y: str, title: str = "") -> dict:
@@ -104,42 +80,26 @@ def chart_from_result(files, res: dict, chart_type: str, x: str, y: str, title: 
             "gekuerzt":cut or bool(res.get("truncated")),"ausgelassene_werte":ignored}
 
 
-@tool(needs=["files"])
-def export_file(ctx: ToolContext, source: Literal["sql", "jql"], query: str, format: Literal["csv", "xlsx"],
-                filename: str = "", start_at: int = 0) -> dict:
-    """Exports data as a CSV or Excel file for download. source='sql': one read-only SELECT on enabled tables;
-    source='jql': Jira issues across all result pages, up to the configured export limit.
+@tool(needs=["jira", "files"])
+def export_file(ctx: ToolContext, query: str, format: Literal["csv", "xlsx"], filename: str = "",
+                start_at: int = 0) -> dict:
+    """Exports Jira issues as a CSV or Excel file for download, across all result pages up to the configured
+    export limit.
 
-    source: data source
-    query: SELECT or JQL
+    query: JQL
     format: file format
     filename: file name without extension
-    start_at: JQL only: zero-based result position; use next_start_at for additional files"""
-    if source == "sql":
-        if start_at:
-            raise ValueError("start_at is supported for JQL exports only.")
-        res = _sql_result(ctx, query)
-        if "error" in res:
-            return res
-        columns, rows = res["columns"], res["rows"]
-    elif source == "jql":
-        if ctx.jira is None:
-            raise RuntimeError("No Jira token. Please connect under Settings.")
-        res = export_issues(ctx.jira, query, _EXPORT_ROWS, start_at)
-        columns = ["key", "summary", "status", "priority", "components", "assignee", "updated"]
-        rows = [[", ".join(i[c]) if isinstance(i.get(c), list) else i.get(c) for c in columns]
-                for i in res["issues"]]
-    else:
-        raise ValueError("source must be sql or jql.")
-
-    result=export_result(ctx.files,columns,rows,format,filename or f"export_{source}")
-    return {**result, "truncated":bool(res.get("truncated")),
-            **({k:res.get(k) for k in ("total","start_at","next_start_at","warning","query","snapshot")}
-               if source=="jql" else {})}
+    start_at: zero-based result position; use next_start_at for additional files"""
+    res = export_issues(ctx.jira, query, _EXPORT_ROWS, start_at)
+    columns = ["key", "summary", "status", "priority", "components", "assignee", "updated"]
+    rows = [[", ".join(i[c]) if isinstance(i.get(c), list) else i.get(c) for c in columns] for i in res["issues"]]
+    result = export_result(ctx.files, columns, rows, format, filename or "export_jql")
+    return {**result, "truncated": bool(res.get("truncated")),
+            **{k: res.get(k) for k in ("total", "start_at", "next_start_at", "warning", "query", "snapshot")}}
 
 
 def export_result(files, columns: list, rows: list, format: str, filename: str) -> dict:
-    """Create download files from actual results, shared by warehouse/Jira/upload tools."""
+    """Create download files from actual results, shared by Jira/upload tools."""
     if format == "csv":
         text = io.StringIO()
         writer = csv.writer(text, delimiter=";")   # Semikolon: öffnet sich in deutschem Excel korrekt

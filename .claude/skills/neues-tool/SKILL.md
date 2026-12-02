@@ -9,7 +9,7 @@ Ein Tool ist eine Python-Funktion mit `@tool` in einer Datei unter `jira_agent/t
 
 ## Schritte
 
-1. **Klären** (falls unklar, kurz nachfragen): Was soll das Tool tun? Ändert es etwas (→ `write=True`)? Braucht es Jira, freigegebene Tabellen oder Dateien (→ `needs`)?
+1. **Klären** (falls unklar, kurz nachfragen): Was soll das Tool tun? Ändert es etwas (→ `write=True`)? Braucht es Jira, erzeugte Dateien oder Anhänge (→ `needs=["jira"|"files"|"uploads"]`)?
 2. **Datei anlegen**: `jira_agent/tools/<thema>.py` (Kleinbuchstaben, Unterstriche). Vorlage: `jira_agent/tools/example_custom_tool.py`.
 3. **Tool schreiben** – nach diesem Muster:
 
@@ -39,7 +39,7 @@ def jira_set_status(ctx: ToolContext, issue_key: str, status: str, comment: str 
 
 4. **Jira nur über die Helfer** in `ctx.jira` (keine eigenen HTTP-Aufrufe, wenn ein Helfer passt):
    `search`, `issue`, `create_issue`, `transitions`, `transition`, `assign`, `comment`, `comments`, `update_fields`, `set_priority`, `add_label`, `link`, `add_worklog`, `find_users`, `projects`, `fields`. Fehlt etwas: Helfer in `jira_agent/jira_client.py` ergänzen (über `self._call(...)`), dann `FakeJira` in `jira_agent/testing.py` erweitern.
-5. **Daten nur über** `ctx.sql.query(check_readonly_sql(sql, ctx.selected_tables))` bzw. `ctx.sql.describe(...)` – nie eigene Verbindungen.
+5. **Externe Systeme** (außer Jira/Azure) nur nach Rückfrage anbinden; Zugangsdaten nie im Code.
 6. **Test schreiben**: `tests/test_<thema>.py`, Vorlage `tests/test_example_custom_tool.py`:
 
 ```python
@@ -51,7 +51,7 @@ def test_status_wird_gesetzt():
     assert jira.issues["ABC-1"]["status"] == "Erledigt"
 ```
 
-   Für Daten: `FakeSql(columns, rows)`, für Dateien: `FakeFiles()` (beide in `jira_agent/testing.py`).
+   Für Dateien: `FakeFiles()` (in `jira_agent/testing.py`).
 7. **Prüfen**: `uv run pytest tests -q` – alles muss grün sein.
 8. **Nutzer informieren**: Was das Tool kann, eine Beispiel-Frage für den Chat, und dass es nach dem Deploy (Skill **deploy**) in der App verfügbar ist.
 

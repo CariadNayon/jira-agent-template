@@ -7,12 +7,8 @@ from __future__ import annotations
 
 import os
 import re
-import time
 from dataclasses import dataclass
 from typing import Callable
-
-from jira_agent import BUNDLE
-from jira_agent.secrets import get_app_secret
 
 
 @dataclass(frozen=True)
@@ -61,31 +57,12 @@ def _azure_model(api_key: str, endpoint: str, api_version: str, deployment: str,
     return model
 
 
-_central_key: dict[str, object] = {}
-_CENTRAL_KEY_TTL = 15 * 60  # Sekunden; danach neu lesen, damit eine Key-Rotation ohne Neustart greift
-
-
 def central_key(cfg: dict) -> str:
-    if time.time() - float(_central_key.get("loaded", 0)) > _CENTRAL_KEY_TTL:
-        # Bevorzugt: Secret als App-Ressource (Umgebungsvariable), sonst direkt aus dem Scope in databricks.yml.
-        key = os.environ.get("AZURE_OPENAI_KEY")
-        if not key:
-            try:
-                key = get_app_secret(BUNDLE["secret_key"], BUNDLE["secret_scope"])
-            except Exception as exc:
-                from jira_agent.runtime import local_mode_active
-                if local_mode_active():
-                    profile = os.environ.get("DATABRICKS_CONFIG_PROFILE") or "<profile>"
-                    hint = (f"Databricks login expired - run 'databricks auth login --profile {profile}' and retry"
-                            if "auth" in str(exc).lower() or "token" in str(exc).lower()
-                            else f"{type(exc).__name__}")
-                    raise RuntimeError(f"Team AI key could not be loaded from Databricks ({hint}). "
-                                       "Alternatively set AZURE_OPENAI_KEY in .env or use 'Set AI key'.") from None
-                raise
-        _central_key["key"] = key
-        _central_key["loaded"] = time.time()
-    return str(_central_key["key"])
-
+    """Team-Key aus der Umgebung: lokal aus .env, auf Databricks aus der App-Ressource "secret"."""
+    key = (os.environ.get("AZURE_OPENAI_KEY") or "").strip()
+    if not key:
+        raise RuntimeError("No Azure OpenAI key: set AZURE_OPENAI_KEY in .env or use 'Set AI key'.")
+    return key
 
 @provider("azure_central", "Azure OpenAI (team key)")
 def _azure_central(cfg: dict, settings: dict, creds: dict):

@@ -1,31 +1,20 @@
 ---
 name: einrichten
-description: "Lokale Entwicklungsumgebung für den Jira-Agenten einrichten (Databricks-Anmeldung, .env, MLflow-Experiment). Verwenden bei: erster Start, 'einrichten', 'setup', fehlende .env, Anmeldefehler."
+description: "Lokale Entwicklungsumgebung für den Jira-Agenten einrichten (.env, Jira-Token, Azure-Key; Databricks nur fürs Deployen). Verwenden bei: erster Start, 'einrichten', 'setup', fehlende .env, Anmeldefehler."
 ---
 
 # Einrichten
 
-## Lokal: automatisch mit `uv run start-app --local`
+## Lokal: automatisch mit `uv run start-app`
 
-Einzige Voraussetzung: `uv` (https://docs.astral.sh/uv/getting-started/installation/), Version ≥ 0.9.17.
+Einzige Voraussetzung: `uv` (https://docs.astral.sh/uv/getting-started/installation/), Version ≥ 0.9.17. Kein Node.js, kein Databricks.
 
-Vor dem Start wird alles geprüft und Fehlendes eingerichtet ([scripts/local_preflight.py](../../../scripts/local_preflight.py)):
-`.env` anlegen, verdeckt nach `JIRA_TOKEN` fragen, Node.js und Databricks CLI per `winget` installieren bzw. aktualisieren (Windows), bei abgelaufenem Databricks-Login `databricks auth login` im Browser öffnen und das Profil in `.env` eintragen. Ist `AZURE_OPENAI_KEY` in `.env` gesetzt, entfällt der Databricks-Teil. Der Befehl muss in einem echten Terminal laufen (der Nutzer selbst), sonst werden Probleme nur gemeldet. Weiter mit Skill **run-locally**.
+Vor dem Start prüft [scripts/local_preflight.py](../../../scripts/local_preflight.py): `.env` anlegen (aus `.env.example`), verdeckt nach `JIRA_TOKEN` und `AZURE_OPENAI_KEY` fragen (Enter überspringt; beides geht auch später in der App über „Connect Jira“ / „Set AI key“). Abfragen gibt es nur in einem echten Terminal – fehlt etwas, den Nutzer den Befehl **selbst** starten oder die Werte **selbst** in `.env` eintragen lassen. Tokens nie in den Chat. Weiter mit Skill **run-locally**.
 
-## Databricks (zum Deployen)
+## Databricks (nur zum Deployen)
 
-Die Anmeldung aus dem lokalen Start reicht. Ohne vorherigen lokalen Start:
-1. **Steht `DATABRICKS_CONFIG_PROFILE` in `.env`?** Dann nur die Anmeldung prüfen (`databricks auth profiles`, bei `Valid: NO` → `databricks auth login --profile <profil>`). Fertig.
-2. **Sonst**: Nutzer nach dem Workspace fragen (URL, z. B. `https://adb-….azuredatabricks.net`) und einrichten:
+1. Databricks CLI installiert? (`databricks --version`, sonst https://docs.databricks.com/aws/en/dev-tools/cli/install bzw. `winget install Databricks.DatabricksCLI`).
+2. Anmelden: `databricks auth login --profile <profil> --host <workspace-url>` und `DATABRICKS_CONFIG_PROFILE=<profil>` in `.env` setzen. Prüfen mit `databricks auth profiles` (bei `Valid: NO` erneut anmelden).
+3. **Deployen**: Skill **deploy**. `uv run deploy` wählt automatisch den Namen der eigenen App.
 
-```bash
-uv run quickstart --host <workspace-url> --skip-lakebase
-# oder mit vorhandenem CLI-Profil:
-uv run quickstart --profile <profil> --skip-lakebase
-```
-
-   Das legt `.env` an, meldet an und erstellt ein MLflow-Experiment für Traces.
-   **Nicht** `--app-name` verwenden – `uv run deploy` wählt automatisch den Namen der eigenen App.
-3. **Deployen**: Skill **deploy**.
-
-Hinweis: Mit `start-app` läuft alles mit den Rechten des angemeldeten Nutzers; ohne `AZURE_OPENAI_KEY` in `.env` wird der Team-Key aus dem Secret Scope in `databricks.yml` gelesen (der Nutzer braucht dort Leserecht).
+Der Nutzer braucht Leserecht auf das Team-Secret aus `databricks.yml` (Ansprechpartner: Nayon Lenz).

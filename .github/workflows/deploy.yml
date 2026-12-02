@@ -12,9 +12,6 @@
 #   3. Grant the service principal CAN_MANAGE on the Databricks App.
 #   4. In databricks.yml, configure targets.prod.workspace.host (or
 #      workspace.root_path) so production deploys have an explicit path.
-#   5. If your agent uses Lakebase memory (advanced templates), run the
-#      grant script once before the first CI deploy. See:
-#      https://docs.databricks.com/aws/en/generative-ai/agent-framework/cicd-agent-app#lakebase
 #
 # Trigger manually from the Actions tab, or uncomment the `push` trigger
 # below to deploy on every push to main.
@@ -56,6 +53,6 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
 
-      # Liest App-Name, Secret und Warehouse aus databricks.yml, prüft, lädt hoch und startet neu.
+      # Liest App-Name und Secrets aus databricks.yml, prüft, lädt hoch und startet neu.
       - name: Deploy
         run: uv run deploy --main --target prod

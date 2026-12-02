@@ -20,16 +20,12 @@
   button.primary{background:#1b5fd1;color:#fff;border-color:#1b5fd1}
   .hint{color:#666;font-size:12px;margin-top:4px}
   .ok{color:#1a7f37}.err{color:#c62828}
-  ul.tables{list-style:none;padding:0;margin:8px 0}
-  ul.tables li{display:flex;justify-content:space-between;padding:4px 8px;border:1px solid #eee;border-radius:6px;margin-bottom:4px}
   footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #eee}
   .skill{border:1px solid #eee;border-radius:8px;padding:8px 10px;margin-bottom:6px}
   .skill .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .skill .acts{display:flex;gap:6px}
   .badge{font-size:11px;border-radius:4px;padding:1px 5px;margin-left:6px;border:1px solid #1b5fd1;color:#1b5fd1}
   .badge.own{border-color:#1a7f37;color:#1a7f37}
-  .badge.cat{border-color:#7c3aed;color:#7c3aed}
-  .badge.warn{border-color:#b45309;color:#b45309}
   #skillForm textarea{min-height:180px}
 </style>
 </head>
@@ -38,7 +34,6 @@
 <nav class="tabs">
   <button data-tab="access" class="active">Connections</button>
   <button data-tab="model">Model</button>
-  <button data-tab="data">Data sources</button>
   <button data-tab="rules">Rules</button>
   <button data-tab="skills">Skills</button>
 </nav>
@@ -81,15 +76,6 @@
     <div class="hint">Only https://&lt;name&gt;.openai.azure.com or .cognitiveservices.azure.com. Enter your key under Connections.</div></div>
 </section>
 
-<section id="data">
-  <p class="hint">Only resources you have access to are shown. The agent uses your permissions for read-only access.</p>
-  <label for="catalog">Catalog</label><select id="catalog"><option value="">Select a catalog …</option></select>
-  <label for="schema">Schema</label><select id="schema" disabled><option value="">Select a schema …</option></select>
-  <label for="tables">Tables (hold Ctrl/Cmd to select multiple)</label><select id="tables" multiple size="6" disabled></select>
-  <div class="row"><button class="btn" id="addTables">Add</button><span id="ucMsg"></span></div>
-  <label>Enabled tables</label><ul class="tables" id="selected"></ul>
-</section>
-
 <section id="rules">
   <label for="rulesText">Your rules in plain language</label>
   <textarea id="rulesText"></textarea>
@@ -120,7 +106,7 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var state = { settings: null, defaults: null, providers: [], selected: [] };
+  var state = { settings: null, defaults: null, providers: [] };
 
   function notifyPage() { parent.postMessage("jira-settings-saved", location.origin); }
   function msg(id, text, ok) { var el = $(id); el.textContent = text || ""; el.className = ok === false ? "err" : ok ? "ok" : ""; }
@@ -133,13 +119,11 @@
     if (!r.ok) throw new Error((data && data.detail) || ("HTTP " + r.status));
     return data;
   }
-  function option(sel, value, text) { var o = document.createElement("option"); o.value = value; o.textContent = text; sel.appendChild(o); }
 
   document.querySelectorAll(".tabs button").forEach(function (b) {
     b.addEventListener("click", function () {
       document.querySelectorAll(".tabs button, section").forEach(function (x) { x.classList.remove("active"); });
       b.classList.add("active"); $(b.dataset.tab).classList.add("active");
-      if (b.dataset.tab === "data") loadCatalogs();
       if (b.dataset.tab === "skills") loadSkills();
     });
   });
@@ -150,8 +134,6 @@
   async function loadSkills() {
     try {
       var list = await api("/jira/api/skills");
-      var reg = { enabled: false };
-      try { reg = await api("/jira/api/registry"); } catch (e) { /* optional feature */ }
       var box = $("skillList"); box.innerHTML = "";
       if (!list.length) { var p = document.createElement("p"); p.className = "hint"; p.textContent = "No skills yet."; box.appendChild(p); }
       list.forEach(function (s) {
@@ -159,53 +141,21 @@
         var top = document.createElement("div"); top.className = "top";
         var t = document.createElement("div");
         var n = document.createElement("b"); n.textContent = "/" + s.name; t.appendChild(n);
-        var shared = s.quelle === "team" || s.quelle === "katalog";
-        var pub = s.published || null;
+        var shared = s.quelle === "team";
         function addBadge(text, cls, title) {
           var b = document.createElement("span"); b.className = "badge" + (cls ? " " + cls : ""); b.textContent = text;
           if (title) b.title = title; t.appendChild(b);
         }
-        if (s.quelle === "team") addBadge("Team", "");
-        else if (s.quelle === "katalog") addBadge("Catalog v" + s.version + " · " + (s.mine ? "you" : s.owner_name), "cat",
-          "Published in the shared catalog by " + s.owner + (s.mine ? " (you)" : "") + ". Published versions cannot be changed.");
-        else {
-          addBadge("Personal", "own");
-          if (pub && pub.mine) addBadge("Published v" + pub.version, "cat", "Your latest published version in the shared catalog.");
-          else if (pub) addBadge("Name used in catalog by " + pub.owner_name, "warn", "This name is already published by " + pub.owner + ". Choose another name to publish.");
-        }
+        if (shared) addBadge("Team", "");
+        else addBadge("Personal", "own");
         var acts = document.createElement("div"); acts.className = "acts";
-        function removeButton() {
-          return skillButton("Remove from catalog", async function () {
-            if (!confirm("Remove /" + s.name + " from the shared skill catalog?\n\nAll its published versions are deleted and it disappears for everyone " +
-                "(colleagues may still see it for a few minutes). Your personal copy stays. You can publish it again later.")) return;
-            try {
-              var w = await api("/jira/api/registry/skills/" + encodeURIComponent(s.name) + "/remove", { method: "POST" });
-              msg("skillMsg", w.removed ? "Removed /" + s.name + " from the catalog."
-                : "Hidden from the catalog, but not deleted: the catalog table only allows appends. The table owner must allow deletes (see docs/REGISTRY.md).", w.removed);
-              loadSkills(); notifyPage();
-            } catch (e) { msg("skillMsg", e.message, false); }
-          });
-        }
         if (shared) {
           acts.appendChild(skillButton("View", function () { editSkill(s.name, true); }));
-          if (s.quelle === "katalog" && s.mine) acts.appendChild(removeButton());
         } else {
-          if (reg.enabled && !(pub && !pub.mine)) acts.appendChild(skillButton(pub ? "Publish new version" : "Publish to catalog", async function () {
-            if (!confirm("Publish /" + s.name + " to the shared skill catalog?\n\nEveryone with access to the catalog can then use it. " +
-                "A published version cannot be edited; later changes become a new version. You can remove it from the catalog again.")) return;
-            try {
-              var p = await api("/jira/api/registry/skills/" + encodeURIComponent(s.name) + "/publish", { method: "POST" });
-              msg("skillMsg", p.unchanged ? "Already published unchanged as version " + p.version + "." : "Published /" + s.name + " as version " + p.version + ".", true);
-              loadSkills(); notifyPage();
-            } catch (e) { msg("skillMsg", e.message, false); }
-          }));
-          if (pub && pub.mine) acts.appendChild(removeButton());
           acts.appendChild(skillButton("Edit", function () { editSkill(s.name, false); }));
           acts.appendChild(skillButton("Delete", async function () {
-            var note = pub ? "\n\nThis removes only your personal copy. " + (pub.mine ? "The published version stays in the shared catalog; use Remove from catalog to take it out."
-              : "The catalog entry belongs to someone else and is not affected.") : "";
-            if (!confirm("Delete your personal skill /" + s.name + "?" + note)) return;
-            try { await api("/jira/api/skills/" + encodeURIComponent(s.name), { method: "DELETE" }); msg("skillMsg", pub ? "Personal copy deleted. The catalog entry is not affected." : "Deleted.", true); loadSkills(); notifyPage(); }
+            if (!confirm("Delete your personal skill /" + s.name + "?")) return;
+            try { await api("/jira/api/skills/" + encodeURIComponent(s.name), { method: "DELETE" }); msg("skillMsg", "Deleted.", true); loadSkills(); notifyPage(); }
             catch (e) { msg("skillMsg", e.message, false); }
           }));
         }
@@ -213,7 +163,6 @@
         var desc = document.createElement("div"); desc.className = "hint"; desc.textContent = s.beschreibung; d.appendChild(desc);
         box.appendChild(d);
       });
-      if (reg.enabled && reg.message) msg("skillMsg", reg.message, false);
     } catch (e) { msg("skillMsg", "Unable to load skills: " + e.message, false); }
   }
   function showSkillForm(skill, readOnly) {
@@ -324,51 +273,6 @@
   $("deploymentSelect").addEventListener("change", updateModelHint);
   $("deployment").addEventListener("input", updateModelHint);
 
-  function renderSelected() {
-    var ul = $("selected"); ul.innerHTML = "";
-    if (!state.selected.length) { var e = document.createElement("li"); e.textContent = "(none)"; ul.appendChild(e); }
-    state.selected.forEach(function (t) {
-      var li = document.createElement("li"); var s = document.createElement("span"); s.textContent = t;
-      var b = document.createElement("button"); b.className = "btn"; b.textContent = "Remove";
-      b.addEventListener("click", function () { state.selected = state.selected.filter(function (x) { return x !== t; }); renderSelected(); });
-      li.appendChild(s); li.appendChild(b); ul.appendChild(li);
-    });
-  }
-
-  var catalogsLoaded = false;
-  async function loadCatalogs() {
-    if (catalogsLoaded) return;
-    try {
-      var cats = await api("/jira/api/uc/catalogs");
-      cats.forEach(function (c) { option($("catalog"), c, c); });
-      catalogsLoaded = true;
-    } catch (e) { msg("ucMsg", "Unable to read Unity Catalog: " + e.message, false); }
-  }
-  $("catalog").addEventListener("change", async function () {
-    var s = $("schema"); s.innerHTML = ""; option(s, "", "Select a schema …"); s.disabled = true;
-    $("tables").innerHTML = ""; $("tables").disabled = true;
-    if (!this.value) return;
-    try { (await api("/jira/api/uc/schemas?catalog=" + encodeURIComponent(this.value))).forEach(function (x) { option(s, x, x); }); s.disabled = false; }
-    catch (e) { msg("ucMsg", e.message, false); }
-  });
-  $("schema").addEventListener("change", async function () {
-    var t = $("tables"); t.innerHTML = ""; t.disabled = true;
-    if (!this.value) return;
-    try {
-      (await api("/jira/api/uc/tables?catalog=" + encodeURIComponent($("catalog").value) + "&schema=" + encodeURIComponent(this.value)))
-        .forEach(function (x) { option(t, x, x); });
-      t.disabled = false;
-    } catch (e) { msg("ucMsg", e.message, false); }
-  });
-  $("addTables").addEventListener("click", function () {
-    var c = $("catalog").value, s = $("schema").value;
-    Array.from($("tables").selectedOptions).forEach(function (o) {
-      var full = c + "." + s + "." + o.value;
-      if (state.selected.indexOf(full) < 0) state.selected.push(full);
-    });
-    state.selected.sort(); renderSelected(); msg("ucMsg", "Added. Click Save to apply.", true);
-  });
-
   function offerPasswordSave(token) {
     try {
       if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
@@ -409,7 +313,7 @@
     }
     var body = {
       agent_name: $("agentName").value.trim(),
-      rules: $("rulesText").value, selected_tables: state.selected, llm_provider: provider(),
+      rules: $("rulesText").value, llm_provider: provider(),
       azure_deployment: deployment, azure_api_version: $("apiVersion").value.trim(),
       azure_endpoint: $("endpoint").value.trim()
     };
@@ -426,8 +330,7 @@
     try {
       var me = await api("/jira/api/me");
       state.settings = me.settings; state.defaults = me.defaults; state.providers = me.providers;
-      state.selected = (me.settings.selected_tables || []).slice();
-      renderStatus(me); renderProviders(); renderSelected();
+      renderStatus(me); renderProviders();
       renderDeployments();
       $("apiVersion").value = me.settings.azure_api_version || me.defaults.azure_api_version;
       $("endpoint").value = me.settings.azure_endpoint || me.defaults.azure_endpoint;

@@ -82,8 +82,9 @@ def current_user(env: dict) -> str:
 
 def sync_local_skills(profile: str | None, email: str) -> None:
     from databricks.sdk import WorkspaceClient
-    from jira_agent.local_store import LocalSkillStore
-    from jira_agent.skills import MAX_PERSONAL, PersonalSkillStore, team_skills
+    from jira_agent.platform.databricks import PersonalSkillStore
+    from jira_agent.platform.local import LocalSkillStore
+    from jira_agent.skills import MAX_PERSONAL, team_skills
 
     local = LocalSkillStore().load()
     if not local:
@@ -123,7 +124,7 @@ def main() -> None:
     if profile:
         env["DATABRICKS_CONFIG_PROFILE"] = profile
     elif not os.environ.get("DATABRICKS_HOST"):
-        print("Hinweis: kein Profil gefunden (.env fehlt) – mit --profile <name> angeben oder 'uv run quickstart'.")
+        print("Hinweis: kein Profil gefunden (.env fehlt) – mit --profile <name> angeben oder 'databricks auth login --profile <name>'.")
 
     overrides = dict(v.split("=", 1) for v in args.var)
     main_app = BUNDLE.get("app_name", "")

@@ -7,7 +7,7 @@ description: "Jira-Agent nach Databricks deployen bzw. neu starten. Verwenden be
 
 **Standard: eigene App.** `uv run deploy` legt pro Person eine eigene App an (`agent-jira-<name>` aus dem Databricks-Nutzer) bzw. aktualisiert sie. Sie nutzt das Bundle-Ziel `personal`, damit die gemeinsame T1-App (`app_name` in `databricks.yml`) nie überschrieben wird. Die T1-App deployen nur App-Verantwortliche mit `uv run deploy --main` (bzw. `--main --target prod`). **Nie** `--main` vorschlagen, wenn der Nutzer „meine App“ deployen will.
 
-Secret und Warehouse stehen **nur** in `databricks.yml` unter `variables`. Eigener App-Name: `uv run deploy --var app_name=agent-jira-…` (a-z, 0-9, Bindestrich, max. 30 Zeichen).
+Secrets (Azure-Key, Token-Schlüssel) stehen **nur** in `databricks.yml` unter `variables`. Eigener App-Name: `uv run deploy --var app_name=agent-jira-…` (a-z, 0-9, Bindestrich, max. 30 Zeichen).
 
 Optionen: `--profile <name>`, `--with-local-skills`, `--var NAME=WERT`, `--no-start`, `--bind`, `--check`, `--main`, `--target`.
 
@@ -29,7 +29,7 @@ Optionen: `--profile <name>`, `--with-local-skills`, `--var NAME=WERT`, `--no-st
 | `An app with the same name already exists` | Nutzer fragen: ist es seine eigene App → `uv run deploy --bind`; sonst anderen Namen: `--var app_name=…`. Nie die T1-App binden. |
 | `… ist die gemeinsame T1-App` | Eigene App braucht einen anderen Namen; `--var app_name` weglassen oder ändern. |
 | `cannot configure default credentials` / Profil ungültig | `databricks auth login --profile <profil>` |
-| Secret/Warehouse nicht gefunden oder keine Rechte | Der Nutzer braucht Zugriff auf Secret Scope (MANAGE) und Warehouse (CAN_MANAGE). Das läuft über eine Gruppe – Ansprechpartner: Nayon Lenz (nayon.lenz@cariad.technology). |
+| Secret nicht gefunden oder keine Rechte | Der Nutzer braucht Zugriff auf den Secret Scope (MANAGE). Das läuft über eine Gruppe – Ansprechpartner: Nayon Lenz (nayon.lenz@cariad.technology). |
 | App startet nicht / Fehler im Chat | Logs: `databricks apps logs <app_name> --profile <profil>` |
 
 ## GitHub Actions

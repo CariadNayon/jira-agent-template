@@ -5,92 +5,61 @@
 Install [uv](https://docs.astral.sh/uv/). Then:
 
 ```sh
-uv run start-app --local
+uv run start-app
 ```
 
-Before starting, `--local` checks and fixes the setup: it creates `.env`,
-asks once for `JIRA_TOKEN` (hidden input, Enter skips), installs or updates
-Node.js 22 LTS and the Databricks CLI with `winget` on Windows (elsewhere it
-prints install links), and opens the Databricks browser login when needed so
-the team AI key can be read. With `AZURE_OPENAI_KEY` in `.env` no Databricks
-login is required. Prompts only appear in an interactive terminal.
+The first start creates `.env` and asks (hidden input, Enter skips) for
+`JIRA_TOKEN` and `AZURE_OPENAI_KEY`. Prompts only appear in an interactive
+terminal; otherwise add the values to `.env` yourself. No Node.js and no
+Databricks login are needed.
 
-Open <http://localhost:8000> – the same chat UI as the live app. The `--local`
-flag enables an isolated local session: no Databricks Apps sign-in for the
-chat UI. Jira uses `JIRA_TOKEN` from `.env` or **Connect Jira** (memory only).
-**Disconnect** stops the automatic `.env` connection until the next restart.
-Jira changes still require the normal explicit confirmation code.
+Open <http://127.0.0.1:8000> – the same chat UI as the live app. Locally there
+is no app sign-in (user `local`). Jira uses `JIRA_TOKEN` from `.env` or
+**Connect Jira** (memory only). **Disconnect** stops the automatic `.env`
+connection until the next restart. Jira changes still require the normal
+explicit confirmation code.
 
-The app switches automatically between local and Databricks storage:
+The app detects where it runs (`jira_agent/platform/`):
 
 | | Local | Databricks |
 |---|---|---|
+| App sign-in | none (user `local`) | Databricks login |
 | Settings and personal skills | `.local/settings.json`, `.local/skills.json` | personal workspace folder |
-| Shared skill catalog | simulated in `.local/catalog.json` (owner `local`) | Unity Catalog table |
-| Tables / SQL | hidden | SQL Warehouse with user rights |
-| MLflow traces | off | on |
+| Remembered Jira token | not available | encrypted in the workspace folder |
 
-`.local/` is ignored by Git and never contains keys or tokens. The chat
-history is kept in memory and disappears when the process stops.
-Use `JIRA_AGENT_LOCAL_DIR` to store `.local/` elsewhere.
+`.local/` is ignored by Git and never contains keys or tokens. Chat history is
+kept in memory and disappears when the process stops. Use
+`JIRA_AGENT_LOCAL_DIR` to store `.local/` elsewhere.
 
-The first start builds the chat UI (`npm ci` + `npm run build`); later starts
-reuse the build while `e2e-chatbot-app-next` is unchanged. Use
-`--rebuild-frontend` to force a fresh build.
+Options: `--port 8001`, `--reload` (restart on code changes).
+
+The chat UI is prebuilt in `jira_agent/static/chat/`. Only if you change the UI
+itself: install Node.js 22.12+ and run `uv run build-ui`, then commit the result.
 
 Going live: `uv run deploy` creates your own app (`agent-jira-<name>`);
 `uv run deploy --with-local-skills` also copies your local skills to your
 Databricks account (added only, never overwritten). See the README.
 
-**Security:** local mode does not authenticate browser clients. Do not use
-port-forwarding, reverse proxies or public tunnels; credentials and Jira
-content are sensitive.
-
-Local mode is deliberately opt-in; `uv run start-app` without `--local`
-keeps production authentication behavior. The launcher installs/builds the frontend
-and starts the Python backend and the Node server. The upstream npm
-`start` script uses POSIX-only syntax; this repository starts the Node
-entrypoint directly so it also runs on Windows. No `cross-env` needed.
+**Security:** local mode does not authenticate browser clients. The server
+binds to 127.0.0.1, accepts only `localhost`/`127.0.0.1` host headers and
+rejects state-changing requests from other origins. Do not use
+port-forwarding, reverse proxies or public tunnels.
 
 ## Docker Desktop (optional)
 
-Install Docker Desktop and ensure Docker is running.
-
-Build the image:
-
 ```sh
 docker build -t t1-jira-agent:local .
+docker run --rm --name t1-jira-agent -p 127.0.0.1:8000:8000 --env-file .env t1-jira-agent:local
 ```
 
-Create a local `.env` with the required credentials and endpoints. Do not
-commit it to Git. For a minimal local run, a valid Azure model key and Jira
-connectivity are still required. Databricks-backed features require the
-appropriate Databricks credentials/permissions.
-
-Windows PowerShell / macOS / Linux:
-
-```sh
-docker run --rm --name t1-jira-agent -p 127.0.0.1:8000:8000 -p 127.0.0.1:3000:3000 -e JIRA_AGENT_LOCAL_BIND_ALL=1 --env-file .env t1-jira-agent:local
-```
-
-Open <http://localhost:8000>. Keep both published ports bound to **127.0.0.1**:
-local mode does not authenticate browser users and must not be exposed on a
-public network. If your setup uses Databricks CLI profiles,
-mount the profile file inside the container or provide the supported
-Databricks environment-based authentication variables.
-
-The first container startup downloads the pinned Databricks chat frontend
-and installs/builds its Node dependencies. This can take several minutes.
-The container requires network access to GitHub, your model endpoint,
-Jira and optionally Databricks. Docker packages the application but does
-not eliminate those external requirements.
+Open <http://127.0.0.1:8000>. Inside the container the server listens on all
+interfaces (`JIRA_AGENT_LOCAL_BIND_ALL=1`), so always publish the port bound to
+**127.0.0.1** as shown. Never commit `.env`. The container still needs network
+access to Jira and Azure OpenAI.
 
 ## Troubleshooting
 
-- `npm` not found: install Node.js and reopen your terminal.
-- `UnicodeDecodeError` on Windows: update the repository; subprocesses
-  use UTF-8 with replacement for undecodable bytes.
-- `NODE_ENV is not recognized`: update the repository; the Node server
-  is now started directly instead of through the POSIX npm script.
-- Port 8000 or 3000 in use: stop the existing process/container.
-- `uv run start-app --local --no-ui` starts the API only for troubleshooting.
+- Port 8000 in use: `uv run start-app --port 8001` or stop the other process.
+- "No Azure OpenAI key": add `AZURE_OPENAI_KEY` to `.env` or use **Set AI key**.
+- "Chat UI missing" (503): update the repository or run `uv run build-ui`.
+- `UnicodeDecodeError` on Windows: update the repository.

@@ -1,17 +1,13 @@
 version: 1
 name: "Jira Agent"
-description: "Persönlicher Jira- und Daten-Assistent (OpenAI Agents SDK, MLflow AgentServer, Azure OpenAI)"
+description: "Persönlicher Jira-Assistent (OpenAI Agents SDK, FastAPI, Azure OpenAI)"
 
 resource_specs:
-  - name: "experiment"
-    description: "The destination experiment for traces from the agent's execution."
-    experiment_spec:
-      permission: "CAN_EDIT"
   - name: "secret"
     description: "Zentraler Azure-OpenAI-Key (Umgebungsvariable AZURE_OPENAI_KEY)."
     secret_spec:
       permission: "READ"
-  - name: "sql-warehouse"
-    description: "SQL Warehouse für lesende Abfragen auf freigegebenen Tabellen (Umgebungsvariable WAREHOUSE_ID)."
-    sql_warehouse_spec:
-      permission: "CAN_USE"
+  - name: "jira-token-key"
+    description: "Fernet-Key für gemerkte Jira-Tokens (Umgebungsvariable JIRA_TOKEN_ENCRYPTION_KEY)."
+    secret_spec:
+      permission: "READ"

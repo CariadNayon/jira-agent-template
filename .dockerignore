@@ -10,3 +10,4 @@ e2e-chatbot-app-next
 backend.log
 frontend.log
 *.pyc
+.local

@@ -6,7 +6,6 @@ import json
 import httpx
 import pytest
 from PIL import Image,ImageDraw
-from mlflow.types.responses import ResponsesAgentResponse
 
 from agent_server.history import public_output_item
 from jira_agent.adapter import RunContext, _on_invoke, available_tools
@@ -117,8 +116,7 @@ def test_actual_sdk_delivers_rendered_pages_to_model_but_not_browser_history(upl
             assert result.final_output=='Seite 1 geprüft'
             public=[public_output_item(i.to_input_item()) for i in result.new_items]
             assert 'data:image/png;base64,' not in json.dumps(public)
-            response=ResponsesAgentResponse(output=public)
-            assert response.output
+            assert public
     asyncio.run(check())
     assert len(captured)==2
     image_parts=[p for m in captured[1]['messages'] if isinstance(m.get('content'),list)

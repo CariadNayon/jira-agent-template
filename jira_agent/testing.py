@@ -154,22 +154,6 @@ class FakeJira(JiraClient):
             "fixVersions": [{"name": v} for v in i.get("fix_versions", [])]}}
 
 
-class FakeSql:
-    """Ersatz für ctx.sql: liefert immer das angegebene Ergebnis und merkt sich die Abfragen."""
-
-    def __init__(self, columns: list[str], rows: list[list], tables: dict | None = None):
-        self.columns, self.rows, self.tables = columns, rows, tables or {}
-        self.queries: list[str] = []
-
-    def query(self, sql: str, row_limit: int | None = None, timeout_s: int = 120) -> dict:
-        self.queries.append(sql)
-        rows = self.rows[: row_limit or len(self.rows)]
-        return {"columns": self.columns, "rows": rows, "row_count": len(rows), "truncated": False}
-
-    def describe(self, full_name: str) -> dict:
-        return {"table": full_name, "columns": self.tables.get(full_name, [{"name": c} for c in self.columns])}
-
-
 class FakeFiles:
     """Ersatz für ctx.files: Dateien landen in self.files {name: bytes}."""
 
@@ -181,7 +165,7 @@ class FakeFiles:
         return f"/jira/files/{name}"
 
 
-def run_tool(name: str, *, jira=None, sql=None, files=None, uploads=None, selected_tables=(), vision: bool=False, confirm: bool = True,
+def run_tool(name: str, *, jira=None, files=None, uploads=None, vision: bool=False, confirm: bool = True,
              **args) -> dict:
     """Führt ein Tool wie im Agenten aus. Schreib-Tools werden mit confirm=True automatisch bestätigt.
 
@@ -191,7 +175,7 @@ def run_tool(name: str, *, jira=None, sql=None, files=None, uploads=None, select
     if name not in tools:
         raise KeyError(f"Tool {name} nicht gefunden. Vorhanden: {sorted(tools)}")
     t = tools[name]
-    ctx = ToolContext(jira=jira, sql=sql, files=files, uploads=uploads, selected_tables=list(selected_tables), vision=vision)
+    ctx = ToolContext(jira=jira, files=files, uploads=uploads, vision=vision)
     rc = RunContext(ctx, b"test-secret", "")
     result = execute(t, rc, dict(args))
     if t.write and confirm and result.get("status") == "BESTAETIGUNG_NOETIG":

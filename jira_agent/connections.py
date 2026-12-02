@@ -103,7 +103,7 @@ async def close_connections() -> None:
 
 
 def install_connection_lifecycle(app) -> None:
-    """Compose with the server's existing lifespan, including custom MLflow startup."""
+    """Compose with the server's existing lifespan."""
     previous = app.router.lifespan_context
 
     @asynccontextmanager

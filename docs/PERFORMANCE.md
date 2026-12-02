@@ -26,7 +26,7 @@ Die Steuerung gilt im App-Worker und dessen Event-Loop. Andere Apps oder Instanz
 
 ## Weniger Modellkontext und unnötige Modellrunden
 
-Der System-Prompt besteht aus einem gemeinsamen Kern und Fachanweisungen für die tatsächlich verfügbaren Tools. Ohne hochgeladene Dateien entfallen die ausführlichen PDF-/Tabellen-Anweisungen; ohne SQL-Tools entfällt die SQL-Anleitung. Berechtigungen, Bestätigungen, der Schutz vor Anweisungen in Dateien/Tickets und ehrliche Fehlermeldungen bleiben im gemeinsamen Kern.
+Der System-Prompt besteht aus einem gemeinsamen Kern und Fachanweisungen für die tatsächlich verfügbaren Tools. Ohne hochgeladene Dateien entfallen die ausführlichen PDF-/Tabellen-Anweisungen. Berechtigungen, Bestätigungen, der Schutz vor Anweisungen in Dateien/Tickets und ehrliche Fehlermeldungen bleiben im gemeinsamen Kern.
 
 Die Regeln empfehlen für alle Abläufe die kleinste notwendige Menge an Aufrufen, die Wiederverwendung bereits geprüfter Informationen und gemeinsame Aufrufe unabhängiger lesender Tools. Metadaten werden passend zur tatsächlichen Aktion geladen. Das sind Modell-Anweisungen; sie garantieren keine feste Anzahl an Modellrunden. Die Messwerte zeigen, welche Abläufe weiter verbessert werden müssen.
 
@@ -36,7 +36,7 @@ Der Chatverlauf wird nicht still abgeschnitten oder zusammengefasst. Eine späte
 
 ## Engpässe nach dem Deployment messen
 
-Jeder Agentenlauf schreibt eine JSON-Zeile mit `event: agent_performance` in die App-Logs. `request_id` ist eine zufällige Kennung des Laufs; im zugehörigen MLflow-Trace steht sie unter `performance.request_id`. Die neue Laufzeitzeile enthält nur technische Zähler und Zeiten, keine Prompts, Argumente, Ticket-Keys, Nutzerkennungen oder Zugangsdaten. Bestehende MLflow-Traces können weiterhin Chat- und Tool-Inhalte enthalten.
+Jeder Agentenlauf schreibt eine JSON-Zeile mit `event: agent_performance` in die App-Logs. `request_id` ist eine zufällige Kennung des Laufs. Die Zeile enthält nur technische Zähler und Zeiten, keine Prompts, Argumente, Ticket-Keys, Nutzerkennungen oder Zugangsdaten. Es gibt keine Traces mit Chat-Inhalten.
 
 | Feld | Bedeutung |
 |---|---|
@@ -50,7 +50,7 @@ Jeder Agentenlauf schreibt eine JSON-Zeile mit `event: agent_performance` in die
 | `model_queue_entries`, `model_queue_timeouts`, `model_queue_wait_ms` | Queue-/Cooldown-Eintritte, abgewiesene Wartezeiten/Überlast und tatsächlich gewartete Zeit |
 | `jira_calls`, `jira_ms`, `jira_status_200` usw. | Jira-HTTP-Aufrufe, Dauer und Statuszähler |
 | `tool_calls`, `tool_ms` | Tool-Aufrufe inklusive Vorschau und Rückgaben sowie ihre Laufzeit |
-| `tool_<name>_calls`, `tool_<name>_ms` | Anzahl und Zeit pro registriertem Tool, auch für SQL, Dateien und eigene Integrationen |
+| `tool_<name>_calls`, `tool_<name>_ms` | Anzahl und Zeit pro registriertem Tool, auch für Dateien und eigene Integrationen |
 | `first_event_ms`, `first_text_ms` | Beim Streaming: Zeit bis zum ersten Backend-Ereignis bzw. ersten Text-Delta; keine Messung der Browserdarstellung |
 | `input_items`, `instruction_chars`, `available_tools` | Größe des Verlaufs, Anweisungstext und Anzahl angebotener Tools |
 

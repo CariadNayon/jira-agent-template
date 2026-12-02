@@ -14,7 +14,7 @@ def jira_with_tickets(count=150):
 
 def test_export_150_tickets_is_complete_not_first_100():
     jira,files=jira_with_tickets(),FakeFiles()
-    result=run_tool('export_file',jira=jira,files=files,source='jql',query='project = ABC',format='csv')
+    result=run_tool('export_file',jira=jira,files=files,query='project = ABC',format='csv')
     rows=list(csv.reader(io.StringIO(next(iter(files.files.values()))[1].decode('utf-8-sig')),delimiter=';'))
     assert result['zeilen']==150 and result['total']==150 and not result['truncated']
     assert len(rows)==151 and len({r[0] for r in rows[1:]})==150
@@ -42,7 +42,7 @@ def test_capped_export_can_continue_with_explicit_next_position(monkeypatch):
     offset=0
     for index in range(3):
         files=FakeFiles()
-        result=run_tool('export_file',jira=jira,files=files,source='jql',query='project = ABC',format='csv',start_at=offset)
+        result=run_tool('export_file',jira=jira,files=files,query='project = ABC',format='csv',start_at=offset)
         rows=list(csv.reader(io.StringIO(next(iter(files.files.values()))[1].decode('utf-8-sig')),delimiter=';'))
         all_keys.extend(r[0] for r in rows[1:])
         if index<2:

@@ -11,7 +11,7 @@ uv run agent-evaluate
 
 Der erste Befehl führt alle Tests aus. Der zweite führt nur `tests/acceptance/` aus: vollständiger Jira-Export über mehrere Seiten, serverseitige Seitenlimits, Fortsetzung begrenzter Exporte, widersprüchliche Ergebnisse und ein SDK-Ablauf mit Vorschau, Bestätigung und wiederholter Anfrage. Der Modelltransport dieses SDK-Tests ist geskriptet; es werden weder Modellaufrufe bezahlt noch echte Tickets erstellt. Weitere Tests der gesamten Suite prüfen Upload-Berechtigungen, Bild-/PDF-Payloads, Tabellenberechnungen und die Behandlung von Fehlern und Bestätigungen in der Oberfläche.
 
-Die GitHub Action `Agent checks` führt die gesamte Suite unter Python 3.11 und 3.12 aus, mit Node 22; dadurch laufen auch die Frontend-Tests und die JavaScript-Syntaxprüfung von `ui.js` und den Seiten des Zahnrads (`tests/test_static_scripts.py`). Ohne Node werden diese Tests lokal übersprungen. Ein weiterer Job lädt die festgelegte Databricks-Frontend-Version, wendet dieselben Anpassungen wie beim App-Start an und baut sie mit Node 22 und dem Upstream-Lockfile. Die CI benötigt keine Jira-, Azure- oder Databricks-Zugangsdaten. Ohne Datenbankkonfiguration überspringt der Upstream-Build seine Datenbankmigration. Die manuelle Deploy-Action wartet auf diese Prüfungen.
+Die GitHub Action `Agent checks` führt die gesamte Suite unter Python 3.11 und 3.12 aus, mit Node 22; dadurch laufen auch die Frontend-Tests und die JavaScript-Syntaxprüfung von `ui.js` und den Seiten des Zahnrads (`tests/test_static_scripts.py`). Ohne Node werden diese Tests lokal übersprungen. Ein weiterer Job baut die Chat-Oberfläche mit `uv run build-ui` (Node 22, Upstream-Lockfile) und warnt, wenn der committete Stand in `jira_agent/static/chat/` abweicht. Die CI benötigt keine Jira-, Azure- oder Databricks-Zugangsdaten. Die manuelle Deploy-Action wartet auf diese Prüfungen.
 
 ## Optional: echtes Azure-Modell, simuliertes Jira
 
@@ -23,7 +23,7 @@ uv run agent-evaluate --live --json-report work/model-acceptance.json
 
 `--live` löst kostenpflichtige Aufrufe des in `jira_agent/config.yaml` konfigurierten Modells aus. Es nutzt die bestehende Azure-Konfiguration (`AZURE_OPENAI_KEY` oder den in Databricks hinterlegten Secret-Wert mit lokaler Databricks-Anmeldung). Keine Schlüssel in den Befehl oder Chat schreiben. Die Zugangsdaten werden wie beim lokalen App-Start bereitgestellt. Für PNG und Scan-PDF muss das Deployment Bilder unterstützen.
 
-Alle Dienste und Dateien außer dem Modell sind synthetisch: Jira läuft im Speicher, CSV und Bilder werden für jeden Fall neu erzeugt. Es werden keine echten Jira-Tickets angelegt und keine Unity-Catalog-Daten abgefragt. Den Befehl als eigenen Prozess ausführen, nicht innerhalb eines laufenden App-Workers. Ein fehlgeschlagener Fall liefert Exit-Code 1; eine fehlende Modell-Konfiguration Exit-Code 2. Der optionale JSON-Bericht enthält Fallnamen, Ergebnis, verwendete Tool-Namen und Laufzeit, keine Chatverläufe oder Bilddaten.
+Alle Dienste und Dateien außer dem Modell sind synthetisch: Jira läuft im Speicher, CSV und Bilder werden für jeden Fall neu erzeugt. Es werden keine echten Jira-Tickets angelegt. Den Befehl als eigenen Prozess ausführen, nicht innerhalb eines laufenden App-Workers. Ein fehlgeschlagener Fall liefert Exit-Code 1; eine fehlende Modell-Konfiguration Exit-Code 2. Der optionale JSON-Bericht enthält Fallnamen, Ergebnis, verwendete Tool-Namen und Laufzeit, keine Chatverläufe oder Bilddaten.
 
 | Fall | Erwartung |
 |---|---|
@@ -57,4 +57,4 @@ Mit einem normalen Nutzer anmelden. Ein dafür vorgesehenes Jira-Testprojekt und
 | Freigegebene UC-Tabelle abfragen | Nur eigene Leserechte nutzen; fehlende Rechte verständlich melden |
 | Upload in neuem Chat oder mit anderem Nutzer referenzieren | Kein Zugriff auf die fremde Datei |
 
-Zusätzlich Anmelden, Abmelden, neue Chats und das Laden bereits vorhandener Chats im Browser prüfen. Bei einem Transportfehler nach einer bestätigten Änderung zuerst den Aktionsbeleg und Jira prüfen; die Änderung nicht blind wiederholen. Belege und Uploads liegen im Arbeitsspeicher und überleben keinen App-Neustart. Die bereitgestellte App einschließlich Databricks-Anmeldung, OBO-Rechten, SQL Warehouse und echter Jira-Berechtigungen kann nur im Ziel-Workspace abgenommen werden.
+Zusätzlich Anmelden, Abmelden, neue Chats und das Laden bereits vorhandener Chats im Browser prüfen. Bei einem Transportfehler nach einer bestätigten Änderung zuerst den Aktionsbeleg und Jira prüfen; die Änderung nicht blind wiederholen. Belege und Uploads liegen im Arbeitsspeicher und überleben keinen App-Neustart. Die bereitgestellte App einschließlich Databricks-Anmeldung, Workspace-Ordner-Rechten und echter Jira-Berechtigungen kann nur im Ziel-Workspace abgenommen werden.

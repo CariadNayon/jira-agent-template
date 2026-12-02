@@ -85,7 +85,6 @@
     '#jira-skills div.active,#jira-skills div:hover{background:#eef3fd}',
     '#jira-skills small{color:#666;margin-left:6px}',
     '#jira-skills .team{font-size:10px;color:#1b5fd1;border:1px solid #1b5fd1;border-radius:4px;padding:0 4px;margin-left:6px}',
-    '#jira-skills .cat{font-size:10px;color:#7c3aed;border:1px solid #7c3aed;border-radius:4px;padding:0 4px;margin-left:6px}'
   ].join("\n");
   document.head.appendChild(style);
 
@@ -129,7 +128,7 @@
   }
   var guideBtn = makeButton("jira-guide-btn", HELP_SVG + "<span>Guide</span>", "Guide: customize and extend your agent",
     function () { openPanel("/jira/guide"); });
-  var gearBtn = makeButton("jira-gear", GEAR_SVG, "Settings (name, Jira, model, data sources, rules)",
+  var gearBtn = makeButton("jira-gear", GEAR_SVG, "Settings (name, Jira, model, rules, skills)",
     function () { openPanel("/jira/settings"); });
   var autoBtn = makeButton("jira-auto-btn", "<span>Auto-approve: off</span>",
     "Approve the agent's proposed Jira changes automatically (limited, off by default)", function () {});
@@ -493,8 +492,6 @@
       if (i === active) row.className = "active";
       var b = document.createElement("b"); b.textContent = "/" + s.name; row.appendChild(b);
       if (s.quelle === "team") { var t = document.createElement("span"); t.className = "team"; t.textContent = "Team"; row.appendChild(t); }
-      else if (s.quelle === "katalog") { var c = document.createElement("span"); c.className = "cat"; c.textContent = "Catalog v" + s.version + " · " + (s.mine ? "you" : s.owner_name); row.appendChild(c); }
-      else if (s.published && s.published.mine) { var p = document.createElement("span"); p.className = "cat"; p.textContent = "Published v" + s.published.version; row.appendChild(p); }
       var d = document.createElement("small"); d.textContent = s.beschreibung; row.appendChild(d);
       row.addEventListener("mousedown", function (e) { e.preventDefault(); choose(i); });
       popup.appendChild(row);

@@ -69,7 +69,7 @@ def storage(monkeypatch):
         assert obo.startswith('obo:')
         return clients[obo[4:]]
     monkeypatch.setattr(web, 'user_client', user_client)
-    monkeypatch.setattr(runtime, 'user_client', user_client)
+    monkeypatch.setattr('jira_agent.platform.databricks.user_client', user_client)
     calls = []
     rejection = [None]
     def myself(jira):
@@ -304,8 +304,8 @@ def test_concurrent_restore_validates_jira_once(storage):
 
 
 def test_direct_agent_request_restores_without_sending_credentials_to_model(storage, monkeypatch):
-    import jira_agent.runtime as runtime
     client, _, _, _, _ = storage
+    import jira_agent.runtime as runtime
     connect(client)
     logout(OWNER)
     monkeypatch.setattr(runtime, 'build_model', lambda *args: 'fixture-model')

@@ -4,7 +4,7 @@ So bauen Sie ein eigenes Tool:
 1. Datei in jira_agent/tools/ anlegen (z. B. mein_tool.py). Sie wird automatisch geladen.
 2. Funktion mit @tool dekorieren. Der Docstring ist die Beschreibung für das Modell,
    Zeilen "name: Text" beschreiben die Parameter, die Typen kommen aus den Type-Hints.
-3. Erstes Argument ist immer ctx (ToolContext): ctx.jira, ctx.sql, ctx.files, ctx.selected_tables.
+3. Erstes Argument ist immer ctx (ToolContext): ctx.jira, ctx.files, ctx.uploads.
    ctx.jira hat fertige Helfer: search, issue, create_issue, transitions, transition, assign, comment,
    comments, update_fields, set_priority, add_label, link, add_worklog, find_users, projects, fields.
 4. needs=["jira"] blendet das Tool aus, solange kein Jira-Token gesetzt ist.
