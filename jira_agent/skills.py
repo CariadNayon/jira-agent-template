@@ -165,6 +165,22 @@ def skills_prompt(skills: dict[str, dict], last_user_text: str) -> str:
     return "\n".join(lines)
 
 
+def personal_skills_from_json(raw) -> dict[str, dict]:
+    """Gespeicherte Liste persönlicher Skills prüfen; ungültige Einträge werden übersprungen."""
+    skills = {}
+    for item in raw if isinstance(raw, list) else []:
+        try:
+            s = check_skill(item.get("name"), item.get("beschreibung"), item.get("anleitung"))
+        except (ValueError, AttributeError):
+            continue
+        skills[s["name"]] = {**s, "quelle": "persoenlich"}
+    return skills
+
+
+def personal_skills_to_json(skills: dict[str, dict]) -> list[dict]:
+    return [{k: s[k] for k in ("name", "beschreibung", "anleitung")} for s in skills.values()]
+
+
 class PersonalSkillStore:
     """Persönliche Skills im Home-Ordner des Nutzers (mit seinem Token)."""
 
@@ -180,19 +196,12 @@ class PersonalSkillStore:
                 raw = json.loads(f.read().decode("utf-8"))
         except (NotFound, ResourceDoesNotExist):
             return {}
-        skills = {}
-        for item in raw if isinstance(raw, list) else []:
-            try:
-                s = check_skill(item.get("name"), item.get("beschreibung"), item.get("anleitung"))
-            except (ValueError, AttributeError):
-                continue
-            skills[s["name"]] = {**s, "quelle": "persoenlich"}
-        return skills
+        return personal_skills_from_json(raw)
 
     def save(self, skills: dict[str, dict]) -> None:
         from databricks.sdk.service.workspace import ImportFormat
 
-        data = [{k: s[k] for k in ("name", "beschreibung", "anleitung")} for s in skills.values()]
+        data = personal_skills_to_json(skills)
         self.w.workspace.mkdirs(self.path.rsplit("/", 1)[0])
         self.w.workspace.upload(self.path, io.BytesIO(json.dumps(data, ensure_ascii=False, indent=2).encode()),
                                 format=ImportFormat.AUTO, overwrite=True)

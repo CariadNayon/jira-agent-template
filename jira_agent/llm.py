@@ -68,8 +68,21 @@ _CENTRAL_KEY_TTL = 15 * 60  # Sekunden; danach neu lesen, damit eine Key-Rotatio
 def central_key(cfg: dict) -> str:
     if time.time() - float(_central_key.get("loaded", 0)) > _CENTRAL_KEY_TTL:
         # Bevorzugt: Secret als App-Ressource (Umgebungsvariable), sonst direkt aus dem Scope in databricks.yml.
-        _central_key["key"] = os.environ.get("AZURE_OPENAI_KEY") or get_app_secret(BUNDLE["secret_key"],
-                                                                                    BUNDLE["secret_scope"])
+        key = os.environ.get("AZURE_OPENAI_KEY")
+        if not key:
+            try:
+                key = get_app_secret(BUNDLE["secret_key"], BUNDLE["secret_scope"])
+            except Exception as exc:
+                from jira_agent.runtime import local_mode_active
+                if local_mode_active():
+                    profile = os.environ.get("DATABRICKS_CONFIG_PROFILE") or "<profile>"
+                    hint = (f"Databricks login expired - run 'databricks auth login --profile {profile}' and retry"
+                            if "auth" in str(exc).lower() or "token" in str(exc).lower()
+                            else f"{type(exc).__name__}")
+                    raise RuntimeError(f"Team AI key could not be loaded from Databricks ({hint}). "
+                                       "Alternatively set AZURE_OPENAI_KEY in .env or use 'Set AI key'.") from None
+                raise
+        _central_key["key"] = key
         _central_key["loaded"] = time.time()
     return str(_central_key["key"])
 

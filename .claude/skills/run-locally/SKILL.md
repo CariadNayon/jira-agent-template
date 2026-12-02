@@ -16,10 +16,16 @@ Läuft ohne Databricks, Jira oder Modell (FakeJira/FakeSql aus `jira_agent/testi
 ## App starten
 
 ```bash
-uv run start-app
+uv run start-app --local
 ```
 
-Chat unter http://localhost:8000, Zahnrad oben rechts für Jira-Token, Regeln und Tabellen.
+Chat unter http://localhost:8000, dieselbe Oberfläche wie die Live-App. Vor dem Start prüft `--local` automatisch: `.env` (wird angelegt), `JIRA_TOKEN` (verdeckte Abfrage, Enter überspringt), Node.js und Databricks CLI (Windows: Installation/Update per `winget`) und den Databricks-Login (öffnet bei Bedarf den Browser, schreibt das Profil in `.env`; entfällt mit `AZURE_OPENAI_KEY` in `.env`). Abfragen gibt es nur in einem echten Terminal – fehlt etwas, den Nutzer den Befehl **selbst** starten lassen. Tokens nie in den Chat.
+
+Lokal liegen Einstellungen, eigene Skills und der simulierte Skill-Katalog in `.local/` (JSON, nicht in Git). Tabellen/SQL sind lokal ausgeblendet, es werden keine Traces an MLflow gesendet, der Chatverlauf hält nur bis zum Neustart. Beim Deploy stellt sich alles automatisch auf Databricks um.
+
+Der erste Start baut die Oberfläche (`npm ci` + `npm run build`, einige Minuten). Danach wird der Build wiederverwendet, solange sich im Ordner `e2e-chatbot-app-next` nichts ändert (Start in ca. 20–30 s). Neu bauen erzwingen: `uv run start-app --local --rebuild-frontend`.
+
+Nur das Backend (zur Fehlersuche): `uv run start-app --local --no-ui`.
 
 Optionen (werden an den Server durchgereicht):
 
@@ -42,9 +48,12 @@ curl -X POST http://localhost:8000/invocations -H "Content-Type: application/jso
 | Problem | Lösung |
 |---|---|
 | Port belegt | `--port 8001` oder alten Prozess beenden |
-| Anmeldefehler | `.env` prüfen; `databricks auth login --profile <profil>`; Skill **einrichten** |
+| „Jira rejected JIRA_TOKEN from .env“ | Token in `.env` erneuern, Server neu starten |
+| „set AZURE_OPENAI_KEY in .env“ | Key in `.env` eintragen oder im Browser „Set AI key“ |
+| „Team AI key could not be loaded … Databricks login expired“ | `databricks auth login --profile <profil>`, dann neue Chat-Nachricht (kein Neustart nötig) |
+| Anmeldefehler | `uv run start-app --local` im Terminal neu starten (meldet automatisch an) oder `databricks auth login --profile <profil>`; Skill **einrichten** |
 | `Module not found` | `uv sync` |
-| MLflow-Experiment nicht gefunden | In `.env` `MLFLOW_TRACKING_URI="databricks://<profil>"` setzen |
+| MLflow-Experiment nicht gefunden (nur `start-app` ohne `--local`) | In `.env` `MLFLOW_TRACKING_URI="databricks://<profil>"` setzen |
 | Warnung `exclude-newer = "7 days"` | uv aktualisieren: `uv self update` |
 
 ## Weiter

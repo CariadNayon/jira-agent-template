@@ -11,30 +11,57 @@ Die laufende App-Version steht dezent oben links neben dem Agentennamen. Zentral
 - **Ausgaben**: Diagramme (Balken, Linie, Torte, Streuung) sowie CSV- und Excel-Exporte.
 - **Ohne Code anpassbar** über das Zahnrad in der App: Name, Regeln in natürlicher Sprache, Modell, freigegebene Tabellen. Die Anleitung steht in der App unter `/jira/guide`.
 
-## Lightweight local development (FastAPI only)
+## Zwei Wege
 
-For developing and testing Jira tools, run the lightweight Python-only local
-server. This **does not** start MLflow AgentServer or download/build the
-Databricks React/Node frontend:
+- **Weg A – nur nutzen:** Die gemeinsame T1-App im Browser öffnen, Jira-Token eintragen, fertig. Regeln, Name, Modell und Tabellen im Zahnrad.
+- **Weg B – selbst weiterentwickeln:** Repo klonen, **lokal** mit derselben Oberfläche wie live bauen und testen, dann als **eigene App** live gehen. Die T1-App bleibt dabei unberührt.
+
+## Lokal entwickeln
+
+Voraussetzung ist nur [uv](https://docs.astral.sh/uv/getting-started/installation/). Dann:
 
 ```powershell
-git pull origin main
-uv run start-local
+uv run start-app --local
 ```
 
-Open **http://127.0.0.1:8000** and connect Jira using your personal token.
-Provide an Azure OpenAI key in the local `.env` (`AZURE_OPENAI_KEY`) or
-use the **Set AI key** field. Jira permissions and model API usage still apply.
+Der Start prüft zuerst alles und richtet Fehlendes ein:
+- legt `.env` an,
+- fragt verdeckt nach dem Jira-Token (Enter überspringt),
+- installiert Node.js und die Databricks CLI (Windows, per `winget`),
+- öffnet bei Bedarf die Databricks-Anmeldung im Browser; darüber wird der Team-AI-Key geladen.
 
-The local UI offers chat, Jira authentication, existing tools, approval codes,
-personal skills (in memory), and session settings via the existing API.
-The full Databricks-hosted UI, Unity Catalog shared-skill publishing and
-Databricks OBO are **not** part of this lightweight mode. The UI is an initial
-developer interface, not a pixel-identical copy of the hosted chat UI.
+Steht `AZURE_OPENAI_KEY` in `.env`, ist keine Databricks-Anmeldung nötig. Danach **http://localhost:8000** öffnen: dieselbe Oberfläche wie die Live-App.
 
-`start-local` binds to **127.0.0.1 only**, has no browser authentication,
-and must not be published to a network. Do not put tokens in the chat.
-Further details: [Local development and Docker](docs/LOCAL_DOCKER.md).
+Der erste Start baut die Oberfläche (einige Minuten). Danach dauert der Start ca. 20–30 s, solange sich `e2e-chatbot-app-next` nicht ändert.
+
+Lokal stellt sich alles automatisch um:
+
+| | Lokal (`start-app --local`) | In Databricks |
+|---|---|---|
+| Anmeldung an der App | keine (Nutzer `local`) | Databricks-Login |
+| Jira-Token | `JIRA_TOKEN` aus `.env` (oder Feld „Connect Jira“, nur bis zum Neustart) | Feld „Connect Jira“, optional verschlüsselt gemerkt |
+| Azure-Key | `AZURE_OPENAI_KEY` aus `.env`, sonst Secret über deine Databricks-Anmeldung | Secret aus `databricks.yml` |
+| Einstellungen, eigene Skills | Dateien in `.local/` | persönlicher Workspace-Ordner |
+| Skill-Katalog | simuliert in `.local/catalog.json` | Tabelle in Unity Catalog |
+| Tabellen / SQL | ausgeblendet | SQL Warehouse mit Nutzerrechten |
+| Traces (MLflow) | aus | an |
+| Chatverlauf | nur bis zum Neustart | gespeichert |
+
+`.local/` und `.env` stehen in `.gitignore`. In `.local/` liegen nie Keys oder Tokens.
+
+Der lokale Modus hat keine Browser-Anmeldung und darf nicht ins Netz gestellt werden. Tokens nie in den Chat schreiben. Mehr: [Lokale Entwicklung und Docker](docs/LOCAL_DOCKER.md).
+
+## Live gehen – eigene App
+
+```powershell
+databricks auth login --profile <profil>   # einmalig
+uv run deploy                               # legt agent-jira-<dein-name> an bzw. aktualisiert sie
+uv run deploy --with-local-skills           # zusätzlich lokale Skills übernehmen
+```
+
+`uv run deploy` erzeugt den App-Namen aus deinem Databricks-Nutzer (z. B. `agent-jira-max-muster`) und nutzt einen eigenen Bundle-Stand (`--target personal`). Die gemeinsame T1-App kann so nicht überschrieben werden; sie wird nur mit `uv run deploy --main` deployt. Lokale Skills werden nur ergänzt, nie überschrieben; sie gelten danach für alle deine Apps. Einstellungen setzt du in der App im Zahnrad, den Jira-Token unter „Connect Jira“.
+
+**Rechte:** Für eine eigene App brauchst du Zugriff auf Secret und SQL Warehouse. Das läuft über eine Gruppe; Ansprechpartner ist Nayon Lenz (nayon.lenz@cariad.technology).
 
 ## Mit KI weiterentwickeln (empfohlen)
 
@@ -85,20 +112,22 @@ Alles andere ist Unterbau (Übersicht in [AGENTS.md](AGENTS.md)).
 
 ## Befehle
 
-Voraussetzungen: [uv](https://docs.astral.sh/uv/getting-started/installation/) ≥ 0.9.17, [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install), Node.js 20+.
+Voraussetzung: [uv](https://docs.astral.sh/uv/getting-started/installation/) ≥ 0.9.17. Databricks CLI und Node.js 20.19+ installiert `uv run start-app --local` unter Windows selbst (sonst: [Databricks CLI](https://docs.databricks.com/aws/en/dev-tools/cli/install), [Node.js](https://nodejs.org)).
 
 | Aufgabe | Befehl |
 |---|---|
-| Einrichten (einmalig) | `uv run quickstart --profile <profil> --skip-lakebase` |
+| Einrichten (nur für Deploy ohne vorherigen lokalen Start) | `uv run quickstart --profile <profil> --skip-lakebase` |
 | Tests (ohne Jira oder Databricks) | `uv run pytest tests -q` |
 | Stabilitätsfälle wiederholen (offline) | `uv run stability-check --repeat 2` |
 | Jira-/Datei-Abnahme (offline) | `uv run agent-evaluate` |
 | Optionale Modelltests anzeigen | `uv run agent-evaluate --list` |
-| Lokal starten (ohne Databricks-App-Anmeldung) | `uv run start-app --local`, danach http://localhost:8000 |
+| Lokal entwickeln | `uv run start-app --local`, danach http://localhost:8000 (prüft vorher `.env`, Jira-Token, Node.js, Databricks CLI und Login und richtet Fehlendes ein) |
+| Oberfläche neu bauen erzwingen | `uv run start-app --local --rebuild-frontend` |
 | Windows / macOS / Docker | [Lokale Startanleitung](docs/LOCAL_DOCKER.md) |
 | Deploy prüfen | `uv run deploy --check` |
-| Deployen | `uv run deploy` |
-| Bestehende App übernehmen | `uv run deploy --bind` |
+| Eigene App deployen | `uv run deploy` (optional `--with-local-skills`) |
+| T1-App deployen (nur App-Verantwortliche) | `uv run deploy --main` |
+| Bestehende eigene App übernehmen | `uv run deploy --bind` |
 | Logs | `databricks apps logs <app_name> --profile <profil>` |
 
 `uv run deploy` prüft das Bundle ([databricks.yml](databricks.yml)), lädt den Code hoch und startet die App neu. Dabei werden diese Ressourcen eingerichtet:
@@ -106,9 +135,9 @@ Voraussetzungen: [uv](https://docs.astral.sh/uv/getting-started/installation/) �
 - `secret`, wird zur Umgebungsvariable `AZURE_OPENAI_KEY`
 - `sql-warehouse`, wird zur Umgebungsvariable `WAREHOUSE_ID`
 
-Außerdem setzt es die User-Scopes `sql`, `catalog.*:read` und `workspace.workspace`. Der Scope `sql` (früher `sql:restricted-query`) ist für das Veröffentlichen von Skills im Katalog nötig; Chat-Abfragen bleiben durch `check_readonly_sql` auf ein einzelnes SELECT beschränkt. Nach einer Änderung der Scopes müssen sich Nutzer neu anmelden und zustimmen. Die Werte kommen aus `variables` in `databricks.yml` und lassen sich einmalig überschreiben: `uv run deploy --var app_name=agent-test`. Ohne Skript geht auch `databricks bundle deploy` und danach `databricks bundle run agent_openai_agents_sdk`. Ist bei einer im UI angelegten App keine Ressource gesetzt, nutzt die App die Standardwerte aus `databricks.yml`.
+Außerdem setzt es die User-Scopes `sql`, `catalog.*:read` und `workspace.workspace`. Der Scope `sql` (früher `sql:restricted-query`) ist für das Veröffentlichen von Skills im Katalog nötig; Chat-Abfragen bleiben durch `check_readonly_sql` auf ein einzelnes SELECT beschränkt. Nach einer Änderung der Scopes müssen sich Nutzer neu anmelden und zustimmen. Die Werte kommen aus `variables` in `databricks.yml`; ohne `--main` setzt `uv run deploy` den App-Namen automatisch auf deine eigene App (eigener Name: `uv run deploy --var app_name=agent-test`). Ohne Skript geht auch `databricks bundle deploy` und danach `databricks bundle run agent_openai_agents_sdk` – das deployt die T1-App aus `databricks.yml`. Ist bei einer im UI angelegten App keine Ressource gesetzt, nutzt die App die Standardwerte aus `databricks.yml`.
 
-Die GitHub Action [checks.yml](.github/workflows/checks.yml) prüft Änderungen auf `main` automatisch: Python 3.11/3.12, Offline-Abnahme und der vollständige Build des angepassten Chat-Frontends. Die manuell gestartete [Deploy-Action](.github/workflows/deploy.yml) führt diese Prüfungen vor `uv run deploy --target prod` aus. Reale Modell-, Anmelde- und Berechtigungstests sind separat beschrieben: [Abnahme](docs/ACCEPTANCE.md).
+Die GitHub Action [checks.yml](.github/workflows/checks.yml) prüft Änderungen auf `main` automatisch: Python 3.11/3.12, Offline-Abnahme und der vollständige Build des angepassten Chat-Frontends. Die manuell gestartete [Deploy-Action](.github/workflows/deploy.yml) führt diese Prüfungen vor `uv run deploy --main --target prod` aus. Reale Modell-, Anmelde- und Berechtigungstests sind separat beschrieben: [Abnahme](docs/ACCEPTANCE.md).
 
 In dieser Installation wird nach einem Push nicht über die GitHub Deploy-Action, sondern über einen Databricks Git-Ordner bzw. Job deployt; der `push`-Trigger in `deploy.yml` bleibt deshalb ausgeschaltet. Ob ein Stand live ist, zeigt die Versionsnummer oben links in der App. Deshalb bei jeder Änderung `project.version` in `pyproject.toml` erhöhen. Auf diesem Weg laufen die Prüfungen aus `checks.yml` nicht vor dem Deploy: vorher lokal `uv run pytest tests -q` ausführen.
 
@@ -140,7 +169,7 @@ Lokal: `curl -X POST http://localhost:8000/invocations -H "Content-Type: applica
 
 | Problem | Lösung |
 |---|---|
-| `An app with the same name already exists` | `uv run deploy --bind` (übernimmt die App) oder `app_name` in `databricks.yml` ändern |
+| `An app with the same name already exists` | Eigene App mit anderem Namen: `uv run deploy --var app_name=<neuer-name>`; ist es deine eigene App: `uv run deploy --bind` |
 | App läuft mit altem Code | `uv run deploy` startet immer neu; danach die Seite mit Strg+Shift+R neu laden |
 | `Provider produced inconsistent result after apply` | `databricks apps get <name> -o json` ansehen und Felder wie `budget_policy_id` in `databricks.yml` übernehmen |
 | Stream meldet 200, aber Fehler im Inhalt | normal: Fehler beim Streaming kommen im Stream selbst |

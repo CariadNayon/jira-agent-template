@@ -47,10 +47,11 @@ Architektur, Tool-Auswahl und Wiederverwendung: `docs/EXTENDING.md`. Standard-Ji
 | `jira_agent/web.py`, `static/` | Zahnrad-UI, Anleitung (`/jira/guide`), Downloads |
 | `jira_agent/state.py` | Sitzungsdaten im Speicher (Keys, Dateien) |
 | `jira_agent/registry.py` | Gemeinsamer Skill-Katalog in Unity Catalog (Nutzerrechte, nur Parameter, siehe `docs/REGISTRY.md`) |
+| `jira_agent/local_store.py` | Lokale Ablage ohne Databricks (`.local/`: Einstellungen, Skills, simulierter Katalog); Umschalten über `local_mode_active()` |
 | `jira_agent/testing.py` | FakeJira, FakeSql, FakeFiles, `run_tool` für Tests |
 | `agent_server/` | Server aus der Databricks-Vorlage |
 | `databricks.yml` (Rest) | Bundle: Ressourcen, Scopes, Umgebungsvariablen der App |
-| `scripts/deploy.py` | `uv run deploy` |
+| `scripts/deploy.py` | `uv run deploy` (eigene App pro Person; T1-App nur mit `--main`) |
 
 ## Sicherheitsregeln (immer einhalten)
 
@@ -66,9 +67,10 @@ Architektur, Tool-Auswahl und Wiederverwendung: `docs/EXTENDING.md`. Standard-Ji
 | Aufgabe | Befehl |
 |---|---|
 | Tests | `uv run pytest tests -q` |
-| Lokal starten | `uv run start-app` |
+| Lokal starten (prüft und richtet `.env`, Jira-Token, Node.js, Databricks-Login selbst ein) | `uv run start-app --local` |
 | Deploy prüfen | `uv run deploy --check` |
-| Deployen | `uv run deploy` |
+| Eigene App deployen | `uv run deploy` (lokale Skills mit: `--with-local-skills`) |
+| T1-App deployen (nur App-Verantwortliche, nur auf ausdrücklichen Wunsch) | `uv run deploy --main` |
 | Logs | `databricks apps logs <app_name> --profile <profil>` |
 
-Alle `databricks`-Befehle mit dem Profil aus `.env` (`DATABRICKS_CONFIG_PROFILE`) ausführen. Nach jeder Code-Änderung: Tests ausführen; erst bei Grün deployen.
+Alle `databricks`-Befehle mit dem Profil aus `.env` (`DATABRICKS_CONFIG_PROFILE`) ausführen. Nach jeder Code-Änderung: Tests ausführen; erst bei Grün deployen. Rechte für eigene Apps (Secret, Warehouse) vergibt die Gruppe über Nayon Lenz (nayon.lenz@cariad.technology).

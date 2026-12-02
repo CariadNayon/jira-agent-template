@@ -7,6 +7,7 @@ import json
 import logging
 import os
 import re
+import threading
 import time
 
 from jira_agent import BUNDLE, CFG
@@ -162,8 +163,46 @@ def set_jira_identity(state, token: str, myself: dict):
     state.jira_display_name = display_name
 
 
+_local_env_token_off = threading.Event()
+
+
+def forget_local_jira() -> None:
+    """Nach 'Disconnect' den Token aus .env bis zum Neustart nicht wieder automatisch verbinden."""
+    _local_env_token_off.set()
+
+
+def restore_local_jira(state) -> None:
+    """Lokale Entwicklung: JIRA_TOKEN aus .env einmal pro Sitzung prüfen und verbinden (nie in Databricks)."""
+    token = (os.environ.get('JIRA_TOKEN') or '').strip()
+    if not token or _local_env_token_off.is_set():
+        return
+    with state.credential_lock:
+        if state.creds.get('jira_token') or state.jira_restore_checked:
+            return
+        if time.monotonic() < state.jira_restore_retry_at:
+            return
+        try:
+            myself = JiraClient(CFG['jira']['base_url'], token).myself()
+            JiraClient.check_user(myself.get('name') or '')
+            set_jira_identity(state, token, myself)
+            state.jira_restore_checked = True
+            state.jira_connection_message = ''
+        except JiraError as exc:
+            state.jira_restore_checked = exc.status_code in (401, 403)
+            state.jira_restore_retry_at = time.monotonic()+30
+            state.jira_connection_message = ('Jira rejected JIRA_TOKEN from .env. Replace it there or connect manually.'
+                if state.jira_restore_checked else 'Jira is unavailable. The connection will be retried shortly.')
+        except Exception:
+            state.jira_restore_checked = True
+            state.jira_connection_message = 'JIRA_TOKEN from .env could not be used. Connect manually.'
+
+
 def restore_jira(state, email: str, user_token: str | None):
     """Restore once per memory session, with a short backoff for service failures."""
+    from jira_agent.runtime import local_mode_active
+    if local_mode_active():
+        restore_local_jira(state)
+        return
     if not user_token or cipher() is None:
         return
     with state.credential_lock:

@@ -4,6 +4,8 @@ Nutzer können eigene Skills als **nummerierte Versionen** in einem gemeinsamen 
 
 **Stand:** Der Code ist umgesetzt und mit einem simulierten Warehouse getestet. Die Tabelle `skill_versions` existiert im Schema und `registry.enabled` steht auf `true`. Veröffentlicht und angezeigt wird mit echtem SQL; **das Entfernen** (`DELETE`) und das Ausblenden wurden noch nicht gegen das echte Warehouse geprüft.
 
+**Lokal (`start-app --local`):** Ohne Databricks wird der Katalog in `.local/catalog.json` simuliert (`jira_agent/local_store.py`, gleiche Regeln für Versionen und Besitzer, Besitzer `local`). Lokal veröffentlichte Skills landen nicht im echten Katalog; nach dem Deploy in der eigenen App erneut veröffentlichen.
+
 ## Ort
 
 `jira_agent/config.yaml`:

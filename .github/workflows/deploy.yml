@@ -58,4 +58,4 @@ jobs:
 
       # Liest App-Name, Secret und Warehouse aus databricks.yml, prüft, lädt hoch und startet neu.
       - name: Deploy
-        run: uv run deploy --target prod
+        run: uv run deploy --main --target prod

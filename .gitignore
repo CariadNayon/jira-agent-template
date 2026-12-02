@@ -210,6 +210,9 @@ sketch
 **/.env.local
 load-test-runs/
 
+# Lokale Entwicklung ohne Databricks: Einstellungen, eigene Skills, simulierter Skill-Katalog
+/.local/
+
 # Kein Lockfile: Databricks Apps setzt beim Build ein eigenes exclude-newer-Datum, mit dem ein
 # eingechecktes uv.lock nie zu 'uv sync --locked' passt. Abhängigkeiten stehen in pyproject.toml.
 uv.lock

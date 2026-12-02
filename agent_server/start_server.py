@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
-from mlflow.genai.agent_server import AgentServer, setup_mlflow_git_based_version_tracking
+from mlflow.genai.agent_server import AgentServer
 
 # Load env vars from .env before importing the agent for proper auth
 load_dotenv(dotenv_path=Path(__file__).parent.parent / ".env", override=True)
@@ -26,7 +26,6 @@ app = agent_server.app  # noqa: F841
 from jira_agent.web import install as install_jira_web  # noqa: E402
 
 install_jira_web(app)
-setup_mlflow_git_based_version_tracking()
 
 
 def require_single_worker(argv: list[str]) -> None:

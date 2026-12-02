@@ -1,54 +1,50 @@
-## FastAPI-only local developer app (recommended)
-
-This is the fastest way to develop on Windows, macOS or Linux:
-
-```sh
-uv run start-local
-```
-
-Open <http://127.0.0.1:8000>. It runs one Python FastAPI/Uvicorn process,
-with no Node build, no MLflow server, and no Databricks Apps sign-in.
-Use **Connect Jira** to enter your personal Jira token. The agent and its
-Jira tools are shared with the production runtime; Jira changes still require
-the normal explicit confirmation code. The AI model still needs Azure
-OpenAI access (`AZURE_OPENAI_KEY` in your local `.env`, or provide it through
-the local browser's **Set AI key** field).
-
-The local chat and custom skill edits are stored in memory and disappear when
-the Python process stops. The existing Jira settings, skill and file APIs
-are available; the lightweight UI intentionally does not yet reproduce every
-hosted UI feature (attachments, formatted charts or Databricks history).
-Shared Unity Catalog skill publishing and SQL still need Databricks user
-authorization and are not automatically available in this mode.
-
-**Security:** local mode does not authenticate browser clients. The FastAPI
-launcher binds exclusively to `127.0.0.1`. Do not use port-forwarding,
-reverse proxies or public tunnels; credentials and Jira content are sensitive.
-
-**Dependencies:** the current project-wide `uv` environment still installs
-the Databricks/MLflow packages for deployment, but the FastAPI-only runtime
-does not import or start MLflow AgentServer, the Databricks app proxy, or Node.
-Python environment installation may therefore still take time on first setup.
-
 # Run the Jira Agent locally (Windows, macOS, Linux)
 
 ## Native start (recommended)
 
-Install Python 3.11+, [uv](https://docs.astral.sh/uv/), Git and Node.js
-22.12+ (or 20.19+). Configure access to Azure OpenAI and Jira in
-your local environment. If needed, set up Databricks authentication for
-features using MLflow or Unity Catalog.
+Install [uv](https://docs.astral.sh/uv/). Then:
 
 ```sh
 uv run start-app --local
 ```
 
-Open <http://localhost:8000>. The `--local` flag enables an isolated local
-session: no Databricks Apps sign-in and no Databricks CLI/SCIM authentication
-for the chat UI. Jira still needs your personal access token. The shared
-Unity Catalog skill table requires Databricks permissions/OBO and is not
-automatically available in local mode. Local settings and personal skills
-are kept in memory; they are not synchronized to your Databricks account.
+Before starting, `--local` checks and fixes the setup: it creates `.env`,
+asks once for `JIRA_TOKEN` (hidden input, Enter skips), installs or updates
+Node.js 22 LTS and the Databricks CLI with `winget` on Windows (elsewhere it
+prints install links), and opens the Databricks browser login when needed so
+the team AI key can be read. With `AZURE_OPENAI_KEY` in `.env` no Databricks
+login is required. Prompts only appear in an interactive terminal.
+
+Open <http://localhost:8000> – the same chat UI as the live app. The `--local`
+flag enables an isolated local session: no Databricks Apps sign-in for the
+chat UI. Jira uses `JIRA_TOKEN` from `.env` or **Connect Jira** (memory only).
+**Disconnect** stops the automatic `.env` connection until the next restart.
+Jira changes still require the normal explicit confirmation code.
+
+The app switches automatically between local and Databricks storage:
+
+| | Local | Databricks |
+|---|---|---|
+| Settings and personal skills | `.local/settings.json`, `.local/skills.json` | personal workspace folder |
+| Shared skill catalog | simulated in `.local/catalog.json` (owner `local`) | Unity Catalog table |
+| Tables / SQL | hidden | SQL Warehouse with user rights |
+| MLflow traces | off | on |
+
+`.local/` is ignored by Git and never contains keys or tokens. The chat
+history is kept in memory and disappears when the process stops.
+Use `JIRA_AGENT_LOCAL_DIR` to store `.local/` elsewhere.
+
+The first start builds the chat UI (`npm ci` + `npm run build`); later starts
+reuse the build while `e2e-chatbot-app-next` is unchanged. Use
+`--rebuild-frontend` to force a fresh build.
+
+Going live: `uv run deploy` creates your own app (`agent-jira-<name>`);
+`uv run deploy --with-local-skills` also copies your local skills to your
+Databricks account (added only, never overwritten). See the README.
+
+**Security:** local mode does not authenticate browser clients. Do not use
+port-forwarding, reverse proxies or public tunnels; credentials and Jira
+content are sensitive.
 
 Local mode is deliberately opt-in; `uv run start-app` without `--local`
 keeps production authentication behavior. The launcher installs/builds the frontend

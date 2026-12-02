@@ -54,10 +54,6 @@ figcaption{font-size:12px;color:#607089;margin-top:6px}
 details{border:1px solid #dce3ed;border-radius:8px;padding:14px 18px;margin:16px 0}
 summary{cursor:pointer;font-weight:600}
 .hint{font-size:13px;color:#607089}
-.token-demo{border:1px solid #dce3ed;border-radius:8px;padding:20px;background:#f8faff}
-.token-demo>div{display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin:10px 0}
-.token-demo strong{background:#1b5fd1;color:white;padding:5px 12px;border-radius:4px}
-.token-demo small{color:#607089}
 .architecture{border:1px solid #d9e4f3;background:#f6f9ff;padding:20px;border-radius:10px;text-align:center}
 .architecture>div{background:white;border:1px solid #dce3ed;border-radius:8px;padding:12px}
 .architecture span{display:block;margin:8px}
@@ -71,7 +67,11 @@ dialog .screenshot{cursor:default}
 dialog .screenshot img{max-height:78vh;object-fit:contain}
 dialog .screenshot{width:max-content;max-width:100%;margin:auto}
 dialog .screenshot img{width:auto;max-width:100%}
-button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2c70d4;outline-offset:3px}
+.info{display:inline-grid;place-items:center;position:relative;width:18px;height:18px;margin:0 2px;border-radius:50%;background:#e7efff;color:#1b5fd1;font:700 11px/1 Georgia,serif;font-style:italic;cursor:help;vertical-align:1px}
+.info::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);width:max-content;max-width:min(320px,80vw);background:#24334a;color:#fff;font:400 13px/1.5 system-ui,sans-serif;font-style:normal;padding:9px 12px;border-radius:6px;box-shadow:0 4px 14px #0003;opacity:0;visibility:hidden;transition:opacity .12s;z-index:5;pointer-events:none;text-align:left}
+.info:hover::after,.info:focus::after{opacity:1;visibility:visible}
+.steps>li>h3 small{font-weight:400}
+.info:focus-visible,button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #2c70d4;outline-offset:3px}
 #announcement{position:fixed;bottom:16px;right:16px;background:#24334a;color:white;padding:10px 16px;border-radius:8px}
 #announcement:empty{display:none}
 @media(max-width:760px){header{padding:12px 16px}
@@ -94,266 +94,17 @@ td,th{padding:8px 5px}
 <header><div><h1>Jira Agent · Guide</h1><small>Set up, understand and extend your agent</small></div><button class="btn" id="close">Close</button></header>
 <div class="layout">
 <nav class="chapters" aria-label="Guide chapters">
-<a href="#bootstrap" data-part="bootstrap" aria-current="page">Bootstrap your template<small>Set up &amp; connect Jira</small></a>
-<a href="#ai-development" data-part="ai-development">Develop with AI<small>Copilot &amp; Genie</small></a>
+<a href="#start" data-part="start" aria-current="page">Get started<small>Connect Jira</small></a>
+<a href="#ai-development" data-part="ai-development">Develop with AI<small>Local app &amp; own deploy</small></a>
 <a href="#skills-guide" data-part="skills-guide">What are skills?<small>Save &amp; share workflows</small></a>
 <a href="#infrastructure-guide" data-part="infrastructure-guide">App infrastructure<small>Resources &amp; permissions</small></a>
 <a href="#nutzen" data-part="nutzen">Using the agent<small>Everyday tasks</small></a>
 </nav><main>
-<section class="part" id="bootstrap">
-<p class="eyebrow">START HERE</p><h2>Bootstrap your template</h2>
-<p class="lead">Go from the template to your own app and your first Jira query. Follow the sections in order.</p>
-<p class="hint">Screenshots show the original workspace language. Captions describe the equivalent English controls; menu labels depend on your Databricks language settings.</p>
-<div class="box"><b>Before you begin</b><ul>
-<li>Access to your Databricks workspace and Jira.</li>
-<li>Permission to create a Git folder and a Databricks App.</li>
-<li>Access to the Azure OpenAI secret, SQL warehouse and an MLflow experiment. Encrypted Jira-token storage additionally needs a separate secret. Ask your workspace administrator for missing access.</li>
-</ul><p>Your workspace names and IDs are configured in <code>databricks.yml → variables</code>. These are separate from your Jira credentials.</p></div>
-<nav class="toc" aria-label="Bootstrap steps"><a href="#code-holen">1. Get the code</a><a href="#app-anlegen">2. Create an app</a><a href="#zugriffe">3. Configure access</a><a href="#bereitstellen">4. Deploy</a><a href="#jira-token">5. Connect Jira</a></nav>
-<h2 id="code-holen">1. Get the code into your workspace</h2>
-<p>Clone the Jira Agent template from the GitHub repository below. You need access to <b>github.com</b> and permission to read the repository. In Databricks, select the appropriate Git provider and configure Git credentials if prompted. Use the repository URL shown below.</p>
-<ol class="steps">
-<li><h3>Open Workspace</h3><p>Click <b>Workspace</b> in the left navigation (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Workspace in the left navigation"><img src="/jira/static/img/go_to_workspace.png" alt="1 · Workspace in the left navigation" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-go_to_workspace" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-go_to_workspace)">
-<path d="M51 23 L22 20"/>
-<circle cx="51" cy="23" r="2.2"/>
-<text x="51" y="23.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Workspace in the left navigation · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The folder view opens.</p></li>
-<li><h3>Open your user folder</h3><p>Expand <b>Workspace → Users</b>. Select the folder with your own email address (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Your user folder under Users"><img src="/jira/static/img/open_your_workspace.png" alt="1 · Your user folder under Users" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-open_your_workspace" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-open_your_workspace)">
-<path d="M76 69 L62 53"/>
-<circle cx="76" cy="69" r="2.2"/>
-<text x="76" y="69.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Your user folder under Users · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> Your user folder is selected.</p></li>
-<li><h3>Open the Create menu</h3><p>Open the <b>three-dot menu</b> (1), then choose <b>Create</b> (2) and <b>Git folder</b> (3).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Three-dot menu → 2 · Create → 3 · Git folder"><img src="/jira/static/img/click_three_dots.png" alt="1 · Three-dot menu → 2 · Create → 3 · Git folder" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-click_three_dots" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-click_three_dots)">
-<path d="M77 76 L93 56"/>
-<circle cx="77" cy="76" r="2.2"/>
-<text x="77" y="76.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Three-dot menu → 2 · Create → 3 · Git folder · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The Git folder creation dialog opens.</p></li>
-<li><h3>Choose Git folder</h3><p>If the creation dialog asks for the folder type, choose <b>Git folder</b> (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Create Git folder"><img src="/jira/static/img/create_git_folder.png" alt="1 · Create Git folder" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-create_git_folder" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-create_git_folder)">
-<path d="M48 12 L46 23"/>
-<circle cx="48" cy="12" r="2.2"/>
-<text x="48" y="12.8">1</text>
-<path d="M88 39 L78 28"/>
-<circle cx="88" cy="39" r="2.2"/>
-<text x="88" y="39.8">2</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Create Git folder · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The repository settings are shown.</p></li>
-<li><h3>Enter the repository URL</h3><p>Enter the Jira Agent GitHub repository URL shown below (1), then click <b>Create Git folder</b> (2). Ensure that your Databricks Git credentials can access this repository.</p><div class="prompt"><pre>https://github.com/CariadNayon/jira-agent-template.git</pre><button class="btn" type="button" data-copy>Copy</button></div><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Repository URL → 2 · Create Git folder"><img src="/jira/static/img/add_this_url.png" alt="1 · Repository URL → 2 · Create Git folder" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-add_this_url" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-add_this_url)">
-<path d="M35 29 L37 41"/>
-<circle cx="35" cy="29" r="2.2"/>
-<text x="35" y="29.8">1</text>
-<path d="M79 88 L85 73"/>
-<circle cx="79" cy="88" r="2.2"/>
-<text x="79" y="88.8">2</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Repository URL → 2 · Create Git folder · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The Git folder appears in your user folder.</p></li>
-</ol><h2 id="app-anlegen">2. Create your own app</h2><ol class="steps">
-<li><h3>Open Databricks Apps</h3><p>Open the product menu in the top right (1) and select <b>Databricks Apps</b> (2).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Product menu → 2 · Databricks Apps"><img src="/jira/static/img/now_go_to_apps.png" alt="1 · Product menu → 2 · Databricks Apps" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-now_go_to_apps" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-now_go_to_apps)">
-<path d="M92 14 L95 7"/>
-<circle cx="92" cy="14" r="2.2"/>
-<text x="92" y="14.8">1</text>
-<path d="M85 73 L88 50"/>
-<circle cx="85" cy="73" r="2.2"/>
-<text x="85" y="73.8">2</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Product menu → 2 · Databricks Apps · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The app overview appears.</p></li>
-<li><h3>Create a new app</h3><p>Click <b>Create app</b> in the top right (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Create app"><img src="/jira/static/img/create_new_app.png" alt="1 · Create app" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-create_new_app" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-create_new_app)">
-<path d="M85 25 L94 16"/>
-<circle cx="85" cy="25" r="2.2"/>
-<text x="85" y="25.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Create app · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The app creation options appear.</p></li>
-<li><h3>Choose a custom app</h3><p>Select <b>Create a custom app</b> (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Create a custom app"><img src="/jira/static/img/choose_custom_app.png" alt="1 · Create a custom app" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-choose_custom_app" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-choose_custom_app)">
-<path d="M65 39 L59 24"/>
-<circle cx="65" cy="39" r="2.2"/>
-<text x="65" y="39.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Create a custom app · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> You can enter a name for your app.</p></li>
-<li><h3>Name your app</h3><p>Choose a unique name using lowercase letters, digits and hyphens, for example <code>agent-jira-team-x</code> (1). Click <b>Create app</b> (2).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · App name → 2 · Create app"><img src="/jira/static/img/give_it_a_name.png" alt="1 · App name → 2 · Create app" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-give_it_a_name" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-give_it_a_name)">
-<path d="M80 31 L58 41"/>
-<circle cx="80" cy="31" r="2.2"/>
-<text x="80" y="31.8">1</text>
-<path d="M87 68 L84 82"/>
-<circle cx="87" cy="68" r="2.2"/>
-<text x="87" y="68.8">2</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · App name → 2 · Create app · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> Your app is created. Its code has not been deployed yet.</p></li>
-</ol><h2 id="zugriffe">3. Configure resources and user access</h2>
-<p>Open the new app's resource configuration under <b>Configure</b> or <b>Settings → Resources</b>. Add these resource bindings with the exact names: <code>app.yaml</code> and <code>databricks.yml</code> refer to them by name. The targets shown are for the existing <code>agent-jira-v2</code>; use your own authorized resources for a separate app.</p>
-<table><thead><tr><th>App resource</th><th>Target for agent-jira-v2</th><th>Permission</th><th>Purpose</th></tr></thead><tbody>
-<tr><td><code>secret</code></td><td><code>defmgtai-eu-we-dev-adb-local-secret-scope / gpt-4-api-key</code></td><td>READ</td><td>Azure OpenAI requests</td></tr>
-<tr><td><code>sql-warehouse</code></td><td><code>822757479507240e</code></td><td>CAN_USE</td><td>SQL queries and shared skill catalog</td></tr>
-<tr><td><code>experiment</code></td><td>MLflow experiment <code>3133561505358820</code></td><td>CAN_EDIT in the running app</td><td>Agent traces and diagnostics</td></tr>
-<tr><td><code>jira-token-key</code></td><td><code>jira-agent-credentials / jira-agent-token-encryption-key</code></td><td>READ</td><td>Optional encrypted Remember for my account</td></tr>
-</tbody></table>
-<p><b>Bindings:</b> <code>AZURE_OPENAI_KEY → secret</code>, <code>WAREHOUSE_ID → sql-warehouse</code>, <code>MLFLOW_EXPERIMENT_ID → experiment</code>, <code>JIRA_TOKEN_ENCRYPTION_KEY → jira-token-key</code>. The last one needs a valid Fernet key; never put secret values in code or chat, and never overwrite an existing encryption key.</p>
-<p><b>Fifth resource in the existing app:</b> <code>secret-2</code> (<code>gpt-5-api-key</code>, READ) is currently <b>not referenced</b> by <code>app.yaml</code> or <code>databricks.yml</code>, so it is not needed for the default setup. Choosing a GPT-5 deployment alone does not automatically use this second secret. Add it only when explicitly wired into a customized configuration.</p>
-<p><b>MLflow permission:</b> The running app has <code>CAN_EDIT</code> for <code>experiment</code>. Check that a test conversation produces a trace; use the least privilege your workspace requires. Older template versions used <code>CAN_MANAGE</code>.</p>
-<p>Then open <b>Authorization → User authorization</b> and configure these five user API scopes:</p>
-<div class="prompt"><pre>sql
-catalog.catalogs:read
-catalog.schemas:read
-catalog.tables:read
-workspace.workspace</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p>Databricks can add <code>iam.access-control:read</code> and <code>iam.current-user:read</code> automatically; do not add them manually unless instructed by your workspace administrator. Scopes do not grant additional data permissions. The signed-in user needs warehouse <b>CAN_USE</b>, UC <b>USE CATALOG</b>, <b>USE SCHEMA</b> and <b>SELECT</b> for SQL reads, plus write permissions on the shared skill catalog table to publish skills. Jira access uses their own personal Jira API token and Jira project permissions.</p>
-<div class="box"><b>Pre-deployment checklist</b><ol>
-<li>Resource binding names match the four names above; skip only <code>jira-token-key</code> if Remember is intentionally disabled.</li>
-<li>Each resource points to the correct target in <b>your</b> workspace. Do not blindly reuse the example IDs in another workspace.</li>
-<li>The App service principal can read the required secret(s) and use the warehouse; the signed-in user has the relevant data rights.</li>
-<li>The five user scopes are configured, and the user has authorized them.</li>
-</ol></div>
-<p class="result"><b>Result:</b> Four resources (three without Remember) and five configured user scopes are ready for deployment.</p>
-<p class="hint">Screenshots for this section are not available yet. Follow the text instructions and see <a href="#infrastructure-guide">App infrastructure &amp; permissions</a> for details.</p>
-<h2 id="bereitstellen">4. Deploy the code and open the app</h2><ol class="steps">
-<li><h3>Open deployment</h3><p>In the app overview, click <b>Apply</b> or <b>Deploy</b> in the top right (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Apply"><img src="/jira/static/img/click_apply.png" alt="1 · Apply" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-click_apply" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-click_apply)">
-<path d="M88 23 L96 13"/>
-<circle cx="88" cy="23" r="2.2"/>
-<text x="88" y="23.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Apply · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The source path dialog appears.</p></li>
-<li><h3>Browse for the source</h3><p>Click the <b>folder icon</b> next to the source path (1).</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Folder icon next to the source path"><img src="/jira/static/img/choose_source.png" alt="1 · Folder icon next to the source path" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-choose_source" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-choose_source)">
-<path d="M74 27 L81 45"/>
-<circle cx="74" cy="27" r="2.2"/>
-<text x="74" y="27.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Folder icon next to the source path · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The folder picker opens.</p></li>
-<li><h3>Select your Git folder</h3><p>Under your user folder, select <b>jira-agent-template</b> or your own copy (1). Click <b>Select</b> (2), then <b>Apply</b> in the previous dialog.</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · Git folder → 2 · Select"><img src="/jira/static/img/choose_template.png" alt="1 · Git folder → 2 · Select" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-choose_template" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-choose_template)">
-<path d="M55 42 L39 53"/>
-<circle cx="55" cy="42" r="2.2"/>
-<text x="55" y="42.8">1</text>
-<path d="M76 76 L92 90"/>
-<circle cx="76" cy="76" r="2.2"/>
-<text x="76" y="76.8">2</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · Git folder → 2 · Select · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> Deployment starts. Wait for the status to show Running.</p></li>
-<li><h3>Open the app</h3><p>Click the <b>app URL</b> next to the green status (1). Sign in and approve user authorization if prompted.</p><figure>
-<button class="screenshot" type="button" aria-label="Enlarge image: 1 · URL of the running app"><img src="/jira/static/img/click_link_to_open_app.png" alt="1 · URL of the running app" loading="lazy">
-<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-<defs><marker id="arrow-click_link_to_open_app" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
-<path d="M0 0 L10 5 L0 10 Z" class="arrowhead"/></marker>
-</defs>
-<g style="marker-end:url(#arrow-click_link_to_open_app)">
-<path d="M58 20 L58 32"/>
-<circle cx="58" cy="20" r="2.2"/>
-<text x="58" y="20.8">1</text>
-</g>
-</svg>
-</button>
-<figcaption>1 · URL of the running app · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> You see the chat and the Connect Jira field.</p></li>
-</ol><h2 id="jira-token">5. Create and enter your Jira token</h2>
-<p>Your Jira token provides personal access to Jira. It is separate from the Azure key and Databricks scopes. The screenshots show the Jira interface used in this installation.</p><ol class="steps">
-<li><h3>Open token management</h3><p>In Jira, click your <b>profile picture</b> in the top right (1), then <b>API Token Authentication</b> (2). Other Jira versions may call this <b>Personal Access Tokens</b> in your profile.</p><figure>
+<section class="part" id="start">
+<p class="eyebrow">START HERE</p><h2>Get started</h2>
+<p class="lead">Connect Jira and ask your first question. Takes about 2 minutes.</p>
+<ol class="steps" id="jira-token">
+<li><h3>Open token settings in Jira</h3><p><b>Profile picture</b> (1) → <b>API Token Authentication</b> (2) <span class="info" data-tip="Other Jira versions call this Personal Access Tokens in your profile.">i</span></p><figure>
 <button class="screenshot" type="button" aria-label="Enlarge image: 1 · Profile picture → 2 · API Token Authentication"><img src="/jira/static/img/go_to_jira_click_api_token_auth.png" alt="1 · Profile picture → 2 · API Token Authentication" loading="lazy">
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 <defs><marker id="arrow-go_to_jira_click_api_token_auth" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
@@ -370,8 +121,8 @@ workspace.workspace</pre><button class="btn" type="button" data-copy>Copy</butto
 </svg>
 </button>
 <figcaption>1 · Profile picture → 2 · API Token Authentication · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The My API tokens page appears.</p></li>
-<li><h3>Create a new token</h3><p>Click <b>New API Token</b> (1).</p><figure>
+</figure></li>
+<li><h3>Create a token</h3><p>Click <b>New API Token</b>.</p><figure>
 <button class="screenshot" type="button" aria-label="Enlarge image: 1 · New API Token"><img src="/jira/static/img/create_new_token.png" alt="1 · New API Token" loading="lazy">
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 <defs><marker id="arrow-create_new_token" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
@@ -385,8 +136,8 @@ workspace.workspace</pre><button class="btn" type="button" data-copy>Copy</butto
 </svg>
 </button>
 <figcaption>1 · New API Token · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> The new token form opens.</p></li>
-<li><h3>Choose a name, expiry and permissions</h3><p>Enter a recognizable name, such as My Jira Agent (1), and choose an expiry date according to your team policy. Comments and other changes require <b>Read &amp; Write</b> (2); queries alone need only <b>Read Only</b>. Click <b>Create API Token</b> (3).</p><figure>
+</figure></li>
+<li><h3>Name it and choose rights</h3><p>Name (1) → <b>Read &amp; Write</b> (2) → <b>Create API Token</b> (3) <span class="info" data-tip="Read Only is enough if you only search and read. Choose the expiry date according to your team policy.">i</span></p><figure>
 <button class="screenshot" type="button" aria-label="Enlarge image: 1 · Name → 2 · Permissions → 3 · Create API Token"><img src="/jira/static/img/read_and_write_rights.png" alt="1 · Name → 2 · Permissions → 3 · Create API Token" loading="lazy">
 <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
 <defs><marker id="arrow-read_and_write_rights" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse">
@@ -406,89 +157,42 @@ workspace.workspace</pre><button class="btn" type="button" data-copy>Copy</butto
 </svg>
 </button>
 <figcaption>1 · Name → 2 · Permissions → 3 · Create API Token · Click to enlarge</figcaption>
-</figure><p class="result"><b>Result:</b> Jira displays the new token once.</p></li>
-<li><h3>Copy the token</h3><p>Use the copy icon before leaving the Jira page. Store the token according to your team policy. Never paste it into chat, screenshots or code.</p><div class="token-demo"><b>Your new Jira token</b><div><code>••••••••••••••••••••••••</code><span aria-label="Copy icon">⧉</span></div><small>Illustration only; not a real token</small></div><p class="result"><b>Result:</b> The token is on your clipboard.</p></li>
-<li><h3>Enter the token in the app</h3><p>Return to the app. Paste your token into <b>Connect Jira</b> at the top and click <b>Connect</b>. Alternatively, use <b>Settings → Connections → Jira Personal Access Token</b>.</p><div class="token-demo"><b>Connect Jira</b><div><code>1 · Paste your Jira token here …</code><strong>2 · Connect</strong></div><small>Illustration of the connection flow</small></div><p class="result"><b>Result:</b> The app shows Jira connected and your Jira username.</p></li>
-<li><h3>Test your first query</h3><div class="prompt"><pre>Show my open Jira issues.</pre><button class="btn" type="button" data-copy>Copy</button></div><p class="result"><b>Result:</b> The agent returns issues or reports that none were found. It makes no changes.</p></li>
-</ol><div class="box"><b>After a restart or deployment</b><p>Select <b>Remember for my account</b> when connecting to keep an encrypted copy in your personal workspace folder. After signing in again, the app can restore it for up to 30 days and checks it against Jira. This option requires one-time administrator setup. Without it, enter the token again after a restart or session expiry. Create a new token in Jira if it has expired or been revoked. Use <b>Disconnect and forget saved token</b> to delete the saved copy.</p><p><b>Without administrator setup:</b> after you click Connect, your browser (Edge/Chrome) offers to save the token in its password manager. Accept, and the next time it fills in the token field for you. The app itself stores nothing in the browser.</p></div>
-<details><summary>Update the app and share access</summary><p>Open the Git folder → Branch → <b>Pull</b>. Deploy the app again and reload with <b>Ctrl+Shift+R</b>. Use <b>Share / Permissions</b> to choose who can use the app. This does not automatically grant Jira or table permissions.</p></details>
+</figure></li>
+<li><h3>Connect</h3><p>Copy the token, paste it into <b>Connect Jira</b> at the top of the app and click <b>Connect</b>. <span class="info" data-tip="Jira shows the token only once. Never paste it into the chat, screenshots or code. Alternative: Settings → Connections.">i</span></p>
+<p class="hint">Tick <b>Remember for my account</b> to skip this after a restart. <span class="info" data-tip="The token is stored encrypted in your personal workspace folder for up to 30 days. If the box is disabled, the admin setup is missing: see App infrastructure.">i</span></p></li>
+<li><h3>Ask your first question</h3><div class="prompt"><pre>Show my open Jira issues.</pre><button class="btn" type="button" data-copy>Copy</button></div><p class="result">The agent lists your issues. It never changes anything without your approval.</p></li>
+</ol>
+<p class="hint">Want your own version of the agent? Continue with <a href="#ai-development">Develop with AI</a>.</p>
 </section>
 <section class="part" id="ai-development">
-<p class="eyebrow">BUILD</p><h2>Develop your agent with AI</h2>
-<p class="lead">Develop safely on your personal Git branch, test your changes, and run your own app version with Genie Code or VS Code and GitHub Copilot.</p>
-<div class="box"><b>Important: do not work on <code>main</code></b><p><code>main</code> is the shared template. Create a personal branch such as <code>alex-agent</code> and deploy your own app from that branch. Only merge reviewed changes into <code>main</code>.</p></div>
-<h3 id="ai-create-branch">1. Create a personal branch in Databricks</h3>
+<p class="eyebrow">BUILD</p><h2>Develop your own agent</h2>
+<p class="lead">Change the agent on your PC with Copilot, then publish it as your own Databricks app. The shared app stays untouched.</p>
 <ol class="steps">
-<li><h3>Open the Git folder</h3><p>In <b>Workspace → Users → your user folder</b>, click the Git folder you created in the setup guide. If you do not have one yet, return to <a href="#code-holen">Get the code</a> and clone <code>https://github.com/CariadNayon/jira-agent-template.git</code> as a Databricks Git folder.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Open the personal Databricks Git folder"><img src="/jira/static/img/ai_original_git_folder.svg" alt="Open the personal Databricks Git folder" loading="lazy"></button><figcaption>Open your Git folder in the workspace · Red arrows mark the action · Click to enlarge · Original screenshot</figcaption></figure></li>
-<li><h3>Open Git controls and pull</h3><p>Click the branch badge labeled <b>main</b> at the top of the Git folder to open the Git view. Click <b>Pull</b> to retrieve the latest changes before creating your branch. Check for pull errors before proceeding. In the next step, create your personal branch.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Select the main branch in the Databricks Git folder"><img src="/jira/static/img/ai_original_branch_main.png" alt="Select the main branch in the Databricks Git folder" loading="lazy"></button><figcaption>Select the current branch · Red arrows mark the action · Click to enlarge · Original screenshot (cropped)</figcaption></figure></li>
-<li><h3>Create your branch</h3><p>Click <b>Create branch</b> (<b>Branch erstellen</b>). Enter <code>&lt;yourname&gt;-agent</code>, for example <code>alex-agent</code>, based on the latest <code>main</code>, and click <b>Create</b>. Use a short name without spaces; lowercase letters, numbers and hyphens work well.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Pull latest changes and create a branch"><img src="/jira/static/img/ai_original_pull_create.png" alt="Pull latest changes and create a branch" loading="lazy"></button><figcaption>Pull, then create a branch · Red arrows mark the action · Click to enlarge · Original screenshot (cropped)</figcaption></figure><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Enter a personal branch name and click Create"><img src="/jira/static/img/ai_original_branch_name.png" alt="Enter a personal branch name and click Create" loading="lazy"></button><figcaption>Name and create your personal branch · Red arrows mark the action · Click to enlarge · Original screenshot (cropped)</figcaption></figure>
-<div class="prompt"><pre>alex-agent</pre><button class="btn" type="button" data-copy>Copy example</button></div>
-<p class="result"><b>Result:</b> Your Git folder shows your personal branch instead of <code>main</code>.</p></li>
-</ol>
-<h3 id="ai-deploy-branch">2. Point your Databricks App to your branch</h3>
-<ol class="steps">
-<li><h3>Open your app</h3><p>Go to <b>Compute → Apps</b> (or <b>Databricks Apps</b>) and select your personal app. On the top right, open the small arrow next to the blue <b>Deploy/Apply</b> button. Select <b>Deploy with another source</b> (<b>Bereitstellen mit einer anderen Quelle</b>).</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Open the deployment source menu in Databricks Apps"><img src="/jira/static/img/ai_original_deploy_menu.png" alt="Open the deployment source menu in Databricks Apps" loading="lazy"></button><figcaption>Open the Deploy or Apply menu · Red arrows mark the action · Click to enlarge · Original screenshot (cropped)</figcaption></figure></li>
-<li><h3>Select your Git branch</h3><p>Choose <b>From Git</b> (<b>Von Git</b>). Set <b>Git reference</b> to your personal branch, for example <code>alex-agent</code>, and <b>Reference type</b> to <b>Branch</b>. Leave <b>Source code path</b> blank when the app files are at the repository root. Click <b>Apply</b>.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Enter your personal Git reference and apply the deployment"><img src="/jira/static/img/ai_original_deploy_branch.png" alt="Enter your personal Git reference and apply the deployment" loading="lazy"></button><figcaption>Deploy from your personal Git branch · Red arrows mark the action · Click to enlarge · Original screenshot (cropped)</figcaption></figure>
-<div class="box"><b>Check the Git source first</b><p>Changing the branch does not change the Git repository URL. Your app must already be connected to the GitHub repository shown in this guide. If the app still shows an old or different Git source, configure the correct source and credentials before deploying your branch.</p></div>
-<p class="result"><b>Result:</b> The app's <b>Source</b> section points to your personal branch and the deployment finishes successfully.</p></li>
-<li><h3>Verify automatic deployment</h3><p>Check the app's <b>Automatic deployment</b> setting. Only when automatic deployment is enabled and the app tracks your chosen branch will later pushes deploy automatically. Otherwise, deploy again manually. Check deployment history for failures.</p></li>
-</ol>
-<h3 id="ai-choose-path">3. Choose how to develop</h3>
-<div class="box"><b>Option A — Genie Code (quick changes inside Databricks)</b><p>Stay in your personal Databricks Git folder and open <b>Genie Code</b> if your workspace has it. This is different from the SQL-oriented Genie experience; available editing and Git actions depend on your workspace.</p></div>
-<ol class="steps">
-<li><h3>Open your project and Genie Code</h3><p>Make sure the Git folder shows <code>&lt;yourname&gt;-agent</code>, not <code>main</code>. Open Genie Code with your project open. Ask it to read <code>AGENTS.md</code> and the relevant instructions under <code>.claude/skills/</code> before editing.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Open Genie Code alongside your Databricks project"><img src="/jira/static/img/ai_original_genie_develop.svg" alt="Open Genie Code alongside your Databricks project" loading="lazy"></button><figcaption>Open Genie Code with the project selected · Red arrows mark the action · Click to enlarge · Original screenshot</figcaption></figure>
-<div class="prompt"><pre>Read AGENTS.md and the relevant .claude/skills/ instructions. Confirm the current Git branch is not main. Explain the existing project structure before making changes.</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
-<li><h3>Describe the change and review it</h3><p>Ask for one focused change with tests. Review files and run <code>uv run pytest tests -q</code> in a terminal if available. Do not paste Jira tokens or secrets into the chat.</p></li>
-<li><h3>Version, commit and push</h3><p>Update <code>project.version</code> in <code>pyproject.toml</code> with a personal branch suffix as explained below. Commit and push to your personal branch through the Databricks Git controls, or use its supported terminal. Confirm the push succeeded.</p>
-<div class="prompt"><pre>Implement the requested change only on my personal Git branch. Run the existing tests, report any failures, and update pyproject.toml to a valid version with my personal suffix. Show the diff. Commit and push only to my branch, never to main.</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
-</ol>
-<div class="box"><b>Option B — VS Code + GitHub Copilot (recommended for larger changes)</b><p>Use a local checkout for easier code review, test execution and Git control. Copilot agent mode and models such as Anthropic Claude Opus may be available depending on your enterprise configuration.</p></div>
-<ol class="steps">
-<li><h3>Install Git and VS Code if needed</h3><p>On your VW Windows device, open <b>Baramundi Kiosk</b> to install Git if <code>git --version</code> fails. Install <b>Visual Studio Code</b> or your approved <b>VS Code Insiders</b> version if it is not installed. Make sure you can authenticate to the internal VW Git server.</p></li>
-<li><h3>Choose a local folder</h3><p>Open <b>Windows File Explorer</b>. Navigate to the folder where you want the source code, such as <b>Desktop</b> or a dedicated <b>Projects/repos</b> folder. A normal local development folder can avoid OneDrive sync conflicts. Right-click an empty area and select <b>Open in Terminal</b> (<b>Im Terminal öffnen</b>). If your context menu hides this option, choose <b>Show more options</b>, or enter <code>powershell</code> in the Explorer address bar.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Choose the project folder in File Explorer"><img src="/jira/static/img/ai_original_choose_folder.svg" alt="Choose the project folder in File Explorer" loading="lazy"></button><figcaption>Choose your local folder · Red arrows mark the action · Click to enlarge · Original screenshot</figcaption></figure><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Windows File Explorer right-click menu with Open in Terminal highlighted"><img src="/jira/static/img/ai_original_terminal.png" alt="Windows File Explorer right-click menu with Open in Terminal highlighted" loading="lazy"></button><figcaption>Open Terminal from your chosen folder · Red arrows mark the action · Click to enlarge · Original screenshot (cropped)</figcaption></figure></li>
-<li><h3>Clone the GitHub repository</h3><p>Run these commands in PowerShell. If you already cloned the repository, skip <code>git clone</code> and go into the existing project folder instead.</p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Run git clone in Windows PowerShell"><img src="/jira/static/img/ai_original_git_clone_terminal.svg" alt="Run git clone in Windows PowerShell" loading="lazy"></button><figcaption>Clone the repository in PowerShell · Red arrows mark the action · Click to enlarge · Original screenshot</figcaption></figure>
-<div class="prompt"><pre>git --version
-git clone https://github.com/CariadNayon/jira-agent-template.git
-cd jira-agent-template</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p>If Git requests credentials, use your approved GitHub sign-in or credential method; never put a token in the clone URL or chat.</p></li>
-<li><h3>Check out your branch</h3><p>If you already created your branch in Databricks, fetch it and switch to it. If it does not exist remotely yet, create it locally from the latest <code>main</code> and push it once.</p>
-<div class="prompt"><pre>git fetch origin
-git switch &lt;yourname&gt;-agent
-git status</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p>For a brand-new branch instead:</p>
-<div class="prompt"><pre>git switch main
-git pull --ff-only origin main
-git switch -c &lt;yourname&gt;-agent
-git push -u origin &lt;yourname&gt;-agent</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p class="hint">Replace <code>&lt;yourname&gt;-agent</code> with your real branch name, e.g. <code>alex-agent</code>. If <code>git switch</code> cannot find an existing remote branch, run <code>git switch --track origin/alex-agent</code> with your actual name.</p></li>
-<li><h3>Open the project in VS Code</h3><p>While inside the cloned folder, run <code>code .</code> (or <code>code-insiders .</code> for Insiders). Alternatively, open VS Code and choose <b>File → Open Folder</b>, then select <code>jira-agent-template</code>. Install/sign in to GitHub Copilot through the approved company setup.</p>
-<div class="prompt"><pre>code .</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
-<li><h3>Develop with Copilot</h3><p>Open Copilot Chat (agent mode if available), optionally choose an available Anthropic model such as Opus, and ask it to follow <code>AGENTS.md</code>. Review its changes; run <code>uv run pytest tests -q</code> before committing. Do not approve unintended Jira writes or expose credentials.</p>
-<div class="prompt"><pre>Read AGENTS.md first. Confirm that I am on my personal branch and not main. Implement my requested change with focused tests. Run uv run pytest tests -q, explain the changed files, and prepare a personal-version bump in pyproject.toml. Do not push without showing me the diff.</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
-<li><h3>Commit and push your changes</h3><p>After reviewing the diff and tests, stage only intended project files, commit and push. Avoid committing <code>.env</code>, tokens, or local databases.</p>
-<div class="prompt"><pre>git status
-git add &lt;changed-file-1&gt; &lt;changed-file-2&gt;
-git commit -m "Improve Jira agent on personal branch"
+<li id="ai-install"><h3>Install the tools</h3><p>You need <b>Git</b>, <b>VS Code</b> with GitHub Copilot, and <b>uv</b>. <span class="info" data-tip="Git and VS Code: install them from Baramundi Kiosk if missing. uv installs Python and everything else by itself. Open a new terminal after installing.">i</span></p>
+<div class="prompt"><pre>winget install astral-sh.uv</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
+<li id="ai-clone"><h3>Get the code</h3><p>Right-click a folder → <b>Open in Terminal</b>, then run: <span class="info" data-tip="Use a local folder outside OneDrive, e.g. C:\Projekte. Git asks you to sign in to GitHub: you need permission to read the repository. Never put a token into the clone URL.">i</span></p><figure><button class="screenshot" type="button" aria-label="Enlarge original screenshot: Windows File Explorer right-click menu with Open in Terminal highlighted"><img src="/jira/static/img/ai_original_terminal.png" alt="Windows File Explorer right-click menu with Open in Terminal highlighted" loading="lazy"></button><figcaption>Open Terminal from your chosen folder · Click to enlarge</figcaption></figure>
+<div class="prompt"><pre>git clone https://github.com/CariadNayon/jira-agent-template.git
+cd jira-agent-template
+code .</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
+<li id="ai-run"><h3>Start the app on your PC</h3><p>In the VS Code terminal:</p>
+<div class="prompt"><pre>uv run start-app --local</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<p>Then open <a href="http://localhost:8000" target="_blank" rel="noopener noreferrer">http://localhost:8000</a>. <span class="info" data-tip="The first start checks everything and sets up what is missing: .env file, your Jira token (asked hidden), Node.js, Databricks CLI and a one-time Databricks sign-in for the team AI key. The first start takes a few minutes, later about 20–30 s.">i</span></p>
+<p class="result">The same chat as the live app, running on your PC. <span class="info" data-tip="Local differences: no app sign-in, settings and skills are saved in .local/, tables are hidden, chat history is lost on restart. Everything switches back automatically in Databricks.">i</span></p></li>
+<li id="ai-copilot"><h3>Describe your change to Copilot</h3><p>Open Copilot Chat (agent mode) and say what the agent should be able to do: <span class="info" data-tip="Restart the local app (Ctrl+C, then start again) to see your change. Never paste tokens or keys into the chat.">i</span></p>
+<div class="prompt"><pre>Read AGENTS.md first. &lt;Describe your change&gt;. Add focused tests, run uv run pytest tests -q and show me the changed files.</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<p class="hint">Name, model, rules, tables and skills need no code: change them in <b>Settings</b>.</p></li>
+<li id="ai-deploy"><h3>Publish your own app</h3>
+<div class="prompt"><pre>uv run deploy</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<p>Creates or updates your app <code>agent-jira-&lt;yourname&gt;</code> in Databricks. <span class="info" data-tip="The shared app can never be overwritten this way. Add --with-local-skills to take your local skills along. Your account needs access to the team AI secret and SQL warehouse; ask the template owner if the deploy reports missing rights.">i</span></p>
+<p class="result">Open the printed link and connect Jira as in <a href="#start">Get started</a>. Share it under <b>Apps → your app → Permissions</b>. <span class="info" data-tip="The version badge next to the agent name shows which build is running. Mark your test builds with a personal suffix in pyproject.toml, e.g. version = &quot;0.11.0+alex.1&quot;.">i</span></p></li>
+<li id="ai-save"><h3>Save your work in GitHub <small class="hint">(optional)</small></h3>
+<div class="prompt"><pre>git switch -c &lt;yourname&gt;-agent
+git add -A
+git commit -m "Describe your change"
 git push origin &lt;yourname&gt;-agent</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p class="result"><b>Result:</b> The remote personal branch contains your tested changes.</p></li>
+<p class="hint">Never push to <code>main</code>. <span class="info" data-tip="main is the shared template. To bring your change into the shared app, open a pull request on GitHub. .env and .local/ are never committed.">i</span></p></li>
 </ol>
-<h3 id="ai-versioning">4. Recognize your personal build by its version</h3>
-<p>The version shown beside the agent name comes from <code>[project] version</code> in <code>pyproject.toml</code>. Keep the current base version from <code>main</code> and append a <b>PEP 440 local-version suffix</b> with your name and a number. For example, if the base version is <code>0.10.13</code>:</p>
-<div class="prompt"><pre>version = "0.10.13+alex.1"</pre><button class="btn" type="button" data-copy>Copy example</button></div>
-<p>Increase the final number for each new personal build, e.g. <code>0.10.13+alex.2</code>. Use lowercase ASCII letters/digits in the suffix. A version such as <code>0.10.13+alex.2</code> means this is Alex's test build, not the shared <code>main</code> release. This is a version label, <b>not</b> an automatic Git-branch detector: the branch is selected separately in your app's Git source.</p>
-<div class="box"><b>Never release personal suffixes on main</b><p>Before a reviewed change is merged into <code>main</code>, use the shared release version policy in <code>AGENTS.md</code> rather than retaining <code>+alex.2</code>.</p></div>
-<h3 id="ai-check-deployment">5. Confirm that the change is live</h3>
-<ol class="steps">
-<li><h3>Confirm repository and branch</h3><p>Open the Databricks App overview. Under <b>Git source</b> verify the internal repository and the selected personal branch. Under <b>Automatic deployment</b> verify that it is enabled if you expect updates after each push.</p></li>
-<li><h3>Check deployment history and version</h3><p>Wait for the deployment to finish successfully. Open the app and check the small version badge next to the agent name, for example <code>0.10.13+alex.2</code>. A changed version alone is not proof of a healthy deployment; check the app status, deployment logs and your feature as well.</p></li>
-<li><h3>Keep main protected</h3><p>Always push personal work to your personal branch. Use a pull request and the team's review process to contribute changes to <code>main</code>; do not force-push a shared branch.</p></li>
-</ol>
-<h3>What can I change without code?</h3><p>Use Settings to change the name, model, rules, enabled tables and personal skills. Issue creation, field changes, status transitions, priorities, links and work logging already have Jira tools. Additional actions need a tool in <code>jira_agent/tools/</code>. A saved workflow using existing actions needs a skill.</p>
-<h3>Where do I develop?</h3><table><tr><th>File</th><th>Purpose</th></tr>
-<tr><td><code>jira_agent/tools/</code></td><td>New actions; example: <code>example_custom_tool.py</code></td></tr><tr><td><code>tests/</code></td><td>Check behavior without real Jira</td></tr>
-<tr><td><code>pyproject.toml</code></td><td>Personal build version (<code>[project] version</code>)</td></tr>
-<tr><td><code>jira_agent/config.yaml</code></td><td>Jira URL, model and limits</td></tr>
-<tr><td><code>databricks.yml → variables</code></td><td>App name, secret and warehouse</td></tr></table></section>
+</section>
 <section class="part" id="skills-guide">
 <p class="hint">An explicit <code>/name</code> stays active for related follow-ups in this chat. Type <code>/clear-skill</code> to end it or select another skill to switch.</p><p class="eyebrow">UNDERSTAND</p><h2>What are skills?</h2><p class="lead">A skill is a saved set of instructions for a recurring task. Invoke it in chat with <code>/name</code>.</p>
 <div class="box"><b>Example: weekly report</b><p>Instead of writing the same instructions every week, send <code>/weekly-report last week</code>. The agent receives the saved workflow and your additional request.</p></div>
@@ -537,13 +241,20 @@ description: Checks an issue for missing information
 <p><a href="https://github.com/CariadNayon/jira-agent-template/blob/main/docs/TOKEN_STORAGE.md" target="_blank" rel="noopener noreferrer">Full administrator setup instructions</a>. Keep secret values out of chat and source code.</p>
 <p>Until setup is complete, Connect still works for the current session. Remember stays disabled rather than storing the token without encryption.</p></details>
 <h3 id="post-deploy-check">Post-deployment smoke test</h3><ol>
-<li>Deploy your Git branch and confirm the app is Running. Refresh and check the displayed version matches the deployed commit.</li>
+<li>Run <code>uv run deploy</code> and confirm the app is Running. Refresh and check the displayed version matches your build.</li>
 <li>Connect Jira with your own token and ask <code>Show my open Jira tickets.</code> Confirm actual assigned results appear.</li>
 <li>Ask <code>Break down my open tickets and give me a prioritized to-do list.</code> It should remain scoped to your unresolved tickets, not all Change Requests.</li>
 <li>Open <b>Settings → Data sources</b> and check your permitted tables. For skill publishing, verify your rights on <code>skill_versions</code>.</li>
 <li>If configured, test <b>Remember for my account</b>; if disabled, inspect the encryption-secret status rather than overwriting a key.</li>
 <li>Check the MLflow experiment receives a trace. For failures, check Databricks App Logs and a reviewed, redacted Chat log.</li>
-</ol><h3>User scopes: allowed APIs</h3><p>The app requests these API scopes during user authorization. They do not extend your own permissions.</p>
+</ol><h3 id="zugriffe">Resource bindings</h3><p><code>uv run deploy</code> sets these from <code>databricks.yml</code>. <span class="info" data-tip="The names must stay exactly like this: app.yaml refers to them. The shared app also shows a fifth resource secret-2 (gpt-5-api-key); it is not used by the default setup.">i</span></p>
+<table><tr><th>Resource</th><th>Permission</th><th>Purpose</th></tr>
+<tr><td><code>secret</code></td><td>READ</td><td>Team Azure OpenAI key</td></tr>
+<tr><td><code>sql-warehouse</code></td><td>CAN_USE</td><td>SQL queries and shared skill catalog</td></tr>
+<tr><td><code>experiment</code></td><td>CAN_EDIT</td><td>MLflow traces</td></tr>
+<tr><td><code>jira-token-key</code></td><td>READ</td><td>Optional: Remember for my account</td></tr>
+<tr><td><code>secret-2</code></td><td>READ</td><td>Not used by default</td></tr></table>
+<h3>User scopes: allowed APIs</h3><p>The app requests these API scopes during user authorization. They do not extend your own permissions.</p>
 <table><tr><th>Scope</th><th>Use</th></tr><tr><td><code>sql</code></td><td>Run SQL with your permissions: read-only chat queries, and publishing skills to the shared catalog.</td></tr><tr><td><code>catalog.catalogs:read</code></td><td>List catalogs.</td></tr><tr><td><code>catalog.schemas:read</code></td><td>List schemas.</td></tr><tr><td><code>catalog.tables:read</code></td><td>Show tables and metadata.</td></tr><tr><td><code>workspace.workspace</code></td><td>Save personal settings and skills in your workspace user folder.</td></tr></table>
 <h3>Three requirements for a table query</h3><ol><li>The app has the appropriate user scopes.</li><li>You have access to the warehouse, catalog, schema and table.</li><li>You selected and saved the table under <b>Settings → Data sources</b>.</li></ol>
 <p>Selecting a table does not grant permissions. SQL queries use your forwarded user token.</p>
@@ -583,7 +294,8 @@ description: Checks an issue for missing information
 <div id="announcement" role="status" aria-live="polite"></div>
 <script>(function(){
 const chapters=[...document.querySelectorAll('.part')];
-function navigate(){const id=decodeURIComponent(location.hash.slice(1))||'bootstrap';const target=document.getElementById(id);const part=target&&(target.classList.contains('part')?target:target.closest('.part'));if(!part)return;if(target.tagName==='DETAILS')target.open=true;chapters.forEach(x=>x.hidden=x!==part);document.querySelectorAll('[data-part]').forEach(a=>{if(a.dataset.part===part.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(target!==part)target.scrollIntoView();else window.scrollTo(0,0)}
+function navigate(){const id=decodeURIComponent(location.hash.slice(1))||'start';const target=document.getElementById(id);const part=target&&(target.classList.contains('part')?target:target.closest('.part'));if(!part)return;if(target.tagName==='DETAILS')target.open=true;chapters.forEach(x=>x.hidden=x!==part);document.querySelectorAll('[data-part]').forEach(a=>{if(a.dataset.part===part.id)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});if(target!==part)target.scrollIntoView();else window.scrollTo(0,0)}
+document.querySelectorAll('.info').forEach(i=>{i.tabIndex=0;i.setAttribute('role','note');i.setAttribute('aria-label','Info: '+i.dataset.tip)});
 window.addEventListener('hashchange',navigate);navigate();
 document.querySelectorAll('[data-goto]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();location.hash=a.dataset.anchor||a.dataset.goto}));
 const announcement=document.getElementById('announcement');let timer;function tell(text){announcement.textContent=text;clearTimeout(timer);timer=setTimeout(()=>announcement.textContent='',3000)}

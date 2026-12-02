@@ -62,7 +62,7 @@ def check_port_available(port: int) -> bool:
 
 
 class ProcessManager:
-    def __init__(self, port=8000, no_ui=False, local=False):
+    def __init__(self, port=8000, no_ui=False, local=False, rebuild_frontend=False):
         self.backend_process = None
         self.frontend_process = None
         self.backend_ready = False
@@ -74,6 +74,7 @@ class ProcessManager:
         self.port = port
         self.no_ui = no_ui
         self.local = local
+        self.rebuild_frontend = rebuild_frontend
 
     def check_ports(self):
         """Check that required ports are available before starting processes."""
@@ -221,6 +222,11 @@ class ProcessManager:
             if os.environ.get("DATABRICKS_APP_NAME") or os.environ.get("DATABRICKS_RUNTIME_VERSION"):
                 raise SystemExit("Local mode cannot be used inside Databricks Apps.")
             os.environ["JIRA_AGENT_LOCAL_MODE"] = "1"
+            from scripts import local_preflight
+
+            env_path = Path(__file__).parent.parent / ".env"
+            local_preflight.run(env_path.parent, ui=not self.no_ui)
+            load_dotenv(dotenv_path=env_path, override=True)
             print("Local development mode: Databricks Apps login is disabled (Jira token still required).")
         else:
             # Never inherit local-mode bypass from .env on a normal/hosted startup.
@@ -240,10 +246,11 @@ class ProcessManager:
                 os.environ["API_PROXY"] = f"http://localhost:{self.port}/invocations"
 
         # Open log files
-        self.backend_log = self.log_files.enter_context(open("backend.log", "w", buffering=1))
+        self.backend_log = self.log_files.enter_context(
+            open("backend.log", "w", buffering=1, encoding="utf-8", errors="replace"))
         if not self.no_ui:
             self.frontend_log = self.log_files.enter_context(
-                open("frontend.log", "w", buffering=1)
+                open("frontend.log", "w", buffering=1, encoding="utf-8", errors="replace")
             )
 
         try:
@@ -261,21 +268,31 @@ class ProcessManager:
 
             if not self.no_ui:
                 # Setup and start frontend
+                from scripts import frontend_cache
+
                 frontend_dir = Path("e2e-chatbot-app-next")
                 # npm is a .cmd shim on Windows, which can't be launched by bare
                 # name without a shell; resolve its full path (honors PATHEXT) so
                 # argument lists work on every platform.
                 npm = executable("npm")
                 node = executable("node")
-                for args, desc in [(["ci"], "ci"), (["run", "build"], "build")]:
+                if self.rebuild_frontend:
+                    frontend_cache.forget(frontend_dir)
+                current = frontend_cache.fingerprints(frontend_dir)
+                for args, desc, step in [(["ci"], "ci", "install"), (["run", "build"], "build", "build")]:
+                    if not frontend_cache.needs(step, frontend_dir, current):
+                        print(f"Skipping npm {desc} (frontend unchanged; --rebuild-frontend forces it).")
+                        continue
                     print(f"Running npm {desc}...")
                     result = subprocess.run(  # nosemgrep: dangerous-subprocess-use-audit
                         [npm, *args], cwd=frontend_dir, capture_output=True, text=True,
                         encoding="utf-8", errors="replace"
                     )
                     if result.returncode != 0:
+                        frontend_cache.forget(frontend_dir)
                         print(f"npm {desc} failed: {result.stderr}")
                         return 1
+                    frontend_cache.mark_done(step, frontend_dir, current)
 
                 # Upstream npm start uses POSIX `NODE_ENV=production node ...`,
                 # which fails under Windows cmd.exe. Launch Node directly on every OS.
@@ -333,6 +350,10 @@ class ProcessManager:
 
 
 def main():
+    # Windows consoles often use a legacy code page that cannot print the status marks below.
+    for stream in (sys.stdout, sys.stderr):
+        with contextlib.suppress(AttributeError, ValueError):
+            stream.reconfigure(errors="replace")
     parser = argparse.ArgumentParser(
         description="Start agent frontend and backend",
         usage="%(prog)s [OPTIONS]\n\nAll options are passed through to start-server. "
@@ -348,6 +369,11 @@ def main():
         action="store_true",
         help="Run backend only, skip frontend UI",
     )
+    parser.add_argument(
+        "--rebuild-frontend",
+        action="store_true",
+        help="Always run npm ci and npm run build, even if the frontend is unchanged",
+    )
     args, backend_args = parser.parse_known_args()
 
     # Extract port from backend_args if specified
@@ -362,7 +388,8 @@ def main():
 
     if args.local and any(arg == "--host" or arg.startswith("--host=") for arg in backend_args):
         parser.error("--local manages the bind address; do not pass --host.")
-    sys.exit(ProcessManager(port=port, no_ui=args.no_ui, local=args.local).run(backend_args))
+    sys.exit(ProcessManager(port=port, no_ui=args.no_ui, local=args.local,
+                            rebuild_frontend=args.rebuild_frontend).run(backend_args))
 
 
 if __name__ == "__main__":

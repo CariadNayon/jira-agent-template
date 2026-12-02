@@ -5,35 +5,33 @@ description: "Jira-Agent nach Databricks deployen bzw. neu starten. Verwenden be
 
 # Deployen
 
-App-Name, Secret und Warehouse stehen **nur** in `databricks.yml` unter `variables` (Standardwerte). Die App liest sie auch zur Laufzeit als Fallback. Nicht in andere Dateien kopieren. Einmalig überschreiben: `uv run deploy --var app_name=…`.
+**Standard: eigene App.** `uv run deploy` legt pro Person eine eigene App an (`agent-jira-<name>` aus dem Databricks-Nutzer) bzw. aktualisiert sie. Sie nutzt das Bundle-Ziel `personal`, damit die gemeinsame T1-App (`app_name` in `databricks.yml`) nie überschrieben wird. Die T1-App deployen nur App-Verantwortliche mit `uv run deploy --main` (bzw. `--main --target prod`). **Nie** `--main` vorschlagen, wenn der Nutzer „meine App“ deployen will.
 
-Optionen: `--profile <name>`, `--target prod`, `--var NAME=WERT`, `--no-start`, `--bind`. Ohne Skript geht auch `databricks bundle deploy` + `databricks bundle run agent_openai_agents_sdk`.
+Secret und Warehouse stehen **nur** in `databricks.yml` unter `variables`. Eigener App-Name: `uv run deploy --var app_name=agent-jira-…` (a-z, 0-9, Bindestrich, max. 30 Zeichen).
+
+Optionen: `--profile <name>`, `--with-local-skills`, `--var NAME=WERT`, `--no-start`, `--bind`, `--check`, `--main`, `--target`.
 
 ## Ablauf
 
-1. **Profil ermitteln**: `.env` lesen (`DATABRICKS_CONFIG_PROFILE`). Fehlt `.env` → Skill **einrichten**.
+1. **Profil ermitteln**: `.env` lesen (`DATABRICKS_CONFIG_PROFILE`). Fehlt es → Skill **einrichten** (nur Databricks-Teil).
 2. **Anmeldung prüfen**: `databricks auth profiles` – steht beim Profil `Valid: NO`:
    `databricks auth login --profile <profil>` (öffnet den Browser; Nutzer meldet sich an).
 3. **Tests**: `uv run pytest tests -q` – nur bei Grün weiter.
 4. **Prüfen ohne Upload**: `uv run deploy --check`
 5. **Deployen**: `uv run deploy` – lädt hoch, startet die App neu und zeigt am Ende die URL.
-6. Dem Nutzer sagen: Seite der App mit **Strg+Shift+R** neu laden; Jira-Token ggf. neu eintragen (liegt nur im Speicher).
-
-Optionen siehe oben.
+   Hat der Nutzer lokal Skills gebaut (`.local/skills.json`), fragen, ob sie mit sollen → `uv run deploy --with-local-skills` (ergänzt nur, überschreibt nichts; gilt für alle Apps des Nutzers).
+6. Dem Nutzer sagen: Seite mit **Strg+Shift+R** neu laden; Jira-Token in der App unter „Connect Jira“ eintragen; Regeln/Name/Modell im Zahnrad (lokale Einstellungen werden nicht übertragen); wer die App nutzen darf: **Compute → Apps → <Name> → Permissions**.
 
 ## Fehler
 
 | Meldung | Lösung |
 |---|---|
-| `An app with the same name already exists` | Nutzer fragen: bestehende App übernehmen → `uv run deploy --bind`; oder neuen Namen in `databricks.yml` (`variables.app_name.default`) setzen. |
+| `An app with the same name already exists` | Nutzer fragen: ist es seine eigene App → `uv run deploy --bind`; sonst anderen Namen: `--var app_name=…`. Nie die T1-App binden. |
+| `… ist die gemeinsame T1-App` | Eigene App braucht einen anderen Namen; `--var app_name` weglassen oder ändern. |
 | `cannot configure default credentials` / Profil ungültig | `databricks auth login --profile <profil>` |
-| Secret/Warehouse nicht gefunden oder keine Rechte | Werte in `databricks.yml` (`variables`) prüfen; der Nutzer braucht selbst Zugriff auf Secret Scope (MANAGE) und Warehouse (CAN_MANAGE), um sie der App zu geben. |
+| Secret/Warehouse nicht gefunden oder keine Rechte | Der Nutzer braucht Zugriff auf Secret Scope (MANAGE) und Warehouse (CAN_MANAGE). Das läuft über eine Gruppe – Ansprechpartner: Nayon Lenz (nayon.lenz@cariad.technology). |
 | App startet nicht / Fehler im Chat | Logs: `databricks apps logs <app_name> --profile <profil>` |
-
-## Erste Einrichtung einer neuen App
-
-In `databricks.yml` unter `variables` den Standardwert von `app_name` ändern (Kleinbuchstaben, Ziffern, Bindestriche, z. B. `agent-jira-team-x`), ggf. `secret_scope`, `secret_key`, `warehouse_id`. Dann `uv run deploy`. Die App wird angelegt. Danach im Databricks-UI unter **Compute → Apps → <Name> → Permissions** festlegen, wer die App nutzen darf.
 
 ## GitHub Actions
 
-`.github/workflows/deploy.yml` führt `uv run deploy --target prod` aus (manuell über den Actions-Tab). Voraussetzungen stehen oben in der Datei.
+`.github/workflows/deploy.yml` führt `uv run deploy --main --target prod` aus (T1-App, manuell über den Actions-Tab). Voraussetzungen stehen oben in der Datei.

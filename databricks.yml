@@ -97,6 +97,11 @@ targets:
     # workspace:
     #   host: https://...
 
+  # Eigene Apps (uv run deploy ohne --main). Eigener Bundle-Stand, damit ein anderer App-Name nie die
+  # T1-App aus "dev" umbenennt oder ersetzt.
+  personal:
+    mode: development
+
   prod:
     mode: production
     # workspace:

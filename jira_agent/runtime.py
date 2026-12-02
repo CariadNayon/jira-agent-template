@@ -166,7 +166,10 @@ def user_client(token: str):
 def load_settings(state: UserState, email: str, token: str | None) -> dict:
     if state.settings is None:
         loaded = {}
-        if token and email and email != "local":
+        if local_mode_active():
+            from jira_agent.local_store import LocalSettingsStore
+            loaded = LocalSettingsStore().load()
+        elif token and email and email != "local":
             try:
                 loaded = SettingsStore(user_client(token), email).load()
             except Exception:
@@ -189,7 +192,10 @@ def last_user_text(messages: list[dict]) -> str:
 def load_personal_skills(state: UserState, email: str, token: str | None) -> dict:
     if state.skills is None:
         loaded = {}
-        if token and email and email != "local":
+        if local_mode_active():
+            from jira_agent.local_store import LocalSkillStore
+            loaded = LocalSkillStore().load()
+        elif token and email and email != "local":
             try:
                 loaded = PersonalSkillStore(user_client(token), email).load()
             except Exception:
@@ -207,19 +213,37 @@ _CATALOG_TTL = 300      # Sekunden; Fehler werden nur kurz gemerkt, damit nicht 
 _CATALOG_ERROR_TTL = 30
 
 
+def skill_registry(token: str | None):
+    """Skill-Katalog der Umgebung: lokal .local/catalog.json, in Databricks Unity Catalog. None = nicht verfügbar."""
+    from jira_agent import registry
+
+    if not registry.enabled():
+        return None
+    if local_mode_active():
+        from jira_agent.local_store import LocalSkillRegistry
+        return LocalSkillRegistry()
+    if not (token and WAREHOUSE_ID):
+        return None
+    return registry.SkillRegistry(user_client(token), WAREHOUSE_ID)
+
+
 def catalog_skills(state: UserState, token: str | None) -> dict:
     """Veröffentlichte Skills aus dem Katalog (nur Namen/Beschreibungen), mit den Rechten des Nutzers."""
     from jira_agent import registry
     from jira_agent.skills import NAME_RE
 
-    if not (registry.enabled() and token and WAREHOUSE_ID):
+    if not registry.enabled():
+        return {}
+    local = local_mode_active()
+    if not local and not (token and WAREHOUSE_ID):
         return {}
     cached = state.catalog_skills
-    if cached and time.monotonic() - cached[0] < cached[2]:
+    # Die lokale Datei ist billig zu lesen; ohne Zwischenspeicher sind Änderungen sofort sichtbar.
+    if cached and time.monotonic() - cached[0] < cached[2] and not local:
         return cached[1]
     listed, ttl = {}, _CATALOG_TTL
     try:
-        for s in registry.SkillRegistry(user_client(token), WAREHOUSE_ID).list_latest():
+        for s in skill_registry(token).list_latest():
             if NAME_RE.fullmatch(s["name"]):
                 listed[s["name"]] = {**s, "beschreibung": " ".join(s["beschreibung"].split())[:200], "anleitung": ""}
         state.catalog_message = ""
@@ -232,11 +256,8 @@ def catalog_skills(state: UserState, token: str | None) -> dict:
 
 
 def load_catalog_skill(state: UserState, token: str | None, name: str, version: int | None = None) -> dict | None:
-    from jira_agent import registry
-
-    if not (registry.enabled() and token and WAREHOUSE_ID):
-        return None
-    return registry.SkillRegistry(user_client(token), WAREHOUSE_ID).get(name, version)
+    reg = skill_registry(token)
+    return reg.get(name, version) if reg is not None else None
 
 
 def with_catalog_skills(state: UserState, token: str | None, skills: dict) -> dict:

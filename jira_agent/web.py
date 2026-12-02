@@ -20,6 +20,7 @@ from pydantic import BaseModel
 from jira_agent import CFG, __version__, chatlog, registry
 from jira_agent.jira_client import JiraClient, JiraError
 from jira_agent.llm import PROVIDERS, check_azure_endpoint
+from jira_agent.local_store import LocalSettingsStore, LocalSkillRegistry, LocalSkillStore, local_dir
 from jira_agent.runtime import (DEFAULT_SETTINGS, WAREHOUSE_ID, agent_name, all_skills, catalog_skills,
                                 default_agent_name, identity, local_mode_active, load_catalog_skill, load_personal_skills,
                                 load_settings, user_client)
@@ -27,9 +28,9 @@ from jira_agent.settings_store import SettingsStore, sanitize
 from jira_agent.skills import MAX_PERSONAL, NAME_RE, PersonalSkillStore, check_skill, render_skill, team_skills
 from jira_agent.state import UploadSink, get_file, logout, user_state
 from jira_agent.uploads import validate_upload
-from jira_agent.credentials import (JiraTokenStore, cipher, log_storage_failure, remember_availability,
-                                    remember_days, restore_jira, set_jira_identity, storage_message,
-                                    storage_problem)
+from jira_agent.credentials import (JiraTokenStore, cipher, forget_local_jira, log_storage_failure,
+                                    remember_availability, remember_days, restore_jira, set_jira_identity,
+                                    storage_message, storage_problem)
 
 _STATIC = Path(__file__).parent / "static"
 _UI_TAG = b'<script src="/jira/static/ui.js" defer></script>'
@@ -52,6 +53,19 @@ def _client(token: str | None):
     if not token:
         raise HTTPException(403, "No user token. Check the User Authorization settings for the app.")
     return user_client(token)
+
+
+def _registry(token: str | None):
+    if local_mode_active():
+        return LocalSkillRegistry()
+    return registry.SkillRegistry(_client(token), WAREHOUSE_ID)
+
+
+def _save_personal(token: str | None, email: str, personal: dict) -> None:
+    if local_mode_active():
+        LocalSkillStore().save(personal)
+    else:
+        PersonalSkillStore(_client(token), email).save(personal)
 
 
 # ---------------------------------------------------------------- Status
@@ -171,6 +185,8 @@ async def delete_credentials(request: Request, response: Response):
                             problem, exc, 'The saved Jira token could not be deleted')) from None
             elif state.jira_saved:
                 raise HTTPException(403, 'Sign in again to forget the saved Jira token.')
+            if local_mode_active():
+                forget_local_jira()
             state.creds.clear()
             state.jira_user = state.jira_display_name = None
             state.jira_restore_checked = True
@@ -206,7 +222,10 @@ async def save_settings(body: Settings, request: Request):
         data["azure_endpoint"] = ""
     settings = {**DEFAULT_SETTINGS, **sanitize(data)}
     saved = False
-    if token:
+    if local_mode_active():
+        await asyncio.to_thread(LocalSettingsStore().save, settings)
+        saved = True
+    elif token:
         try:
             await asyncio.to_thread(SettingsStore(user_client(token), email).save, settings)
             saved = True
@@ -394,7 +413,9 @@ async def registry_status(request: Request, response: Response):
     cfg = registry.settings()
     if registry.enabled():
         await asyncio.to_thread(catalog_skills, state, token)
-    return {"enabled": registry.enabled(), "location": f"{cfg['catalog']}.{cfg['schema']}" if registry.enabled() else "",
+    location = (f"{local_dir() / 'catalog.json'} (local)" if local_mode_active()
+                else f"{cfg['catalog']}.{cfg['schema']}")
+    return {"enabled": registry.enabled(), "location": location if registry.enabled() else "",
             "message": state.catalog_message if registry.enabled() else ""}
 
 
@@ -412,7 +433,7 @@ async def publish_skill(name: str, request: Request, response: Response):
         raise HTTPException(404, "Personal skill not found. Only your own skills can be published.")
     try:
         skill = check_skill(skill["name"], skill["beschreibung"], skill["anleitung"])
-        reg = registry.SkillRegistry(_client(token), WAREHOUSE_ID)
+        reg = _registry(token)
         published = await asyncio.to_thread(reg.publish, skill, email)
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
@@ -433,7 +454,7 @@ async def remove_skill(name: str, request: Request, response: Response):
     if not NAME_RE.fullmatch(name):
         raise HTTPException(400, "Invalid skill name.")
     try:
-        reg = registry.SkillRegistry(_client(token), WAREHOUSE_ID)
+        reg = _registry(token)
         result = await asyncio.to_thread(reg.remove, name, email)
     except registry.RegistryError as e:
         raise HTTPException(409, str(e)) from None
@@ -455,9 +476,7 @@ async def save_skill(name: str, body: SkillBody, request: Request):
     if skill["name"] not in personal and len(personal) >= MAX_PERSONAL:
         raise HTTPException(400, f"Maximum: {MAX_PERSONAL} personal skills.")
     personal[skill["name"]] = {**skill, "quelle": "persoenlich"}
-    if not local_mode_active():
-        await asyncio.to_thread(PersonalSkillStore(_client(token), email).save, personal)
-    # Local developer skills live in memory; no Databricks workspace required.
+    await asyncio.to_thread(_save_personal, token, email, personal)
     state.skills = personal
     return {"name": skill["name"], "saved": True}
 
@@ -470,9 +489,7 @@ async def delete_skill(name: str, request: Request):
     if name not in personal:
         raise HTTPException(404, "Personal skill not found (team skills can only be edited in the repository).")
     personal.pop(name)
-    if not local_mode_active():
-        await asyncio.to_thread(PersonalSkillStore(_client(token), email).save, personal)
-    # Local developer skills live in memory; no Databricks workspace required.
+    await asyncio.to_thread(_save_personal, token, email, personal)
     state.skills = personal
     return {"status": "deleted"}
 

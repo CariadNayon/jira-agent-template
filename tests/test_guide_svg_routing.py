@@ -1,37 +1,30 @@
-"""The guide image route serves both preexisting PNGs and new SVG illustrations."""
+"""The guide image route serves PNGs and SVG illustrations and rejects everything else."""
 import asyncio
 from pathlib import Path
-from xml.etree import ElementTree
 
 import pytest
 from fastapi import HTTPException
 
+from jira_agent import web
 from jira_agent.web import guide_image
 
 
 ROOT = Path(__file__).resolve().parents[1]
-NAMES = (
-    "ai_branch_selector.svg",
-    "ai_branch_pull_create.svg",
-    "ai_branch_name.svg",
-    "ai_deploy_menu.svg",
-    "ai_deploy_branch.svg",
-    "ai_windows_terminal.svg",
-)
+SVG = b'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"/>'
 
 
-@pytest.mark.parametrize("name", NAMES)
-def test_svg_images_are_served_with_correct_mime(name):
-    response = asyncio.run(guide_image(name))
-    assert response.status_code == 200
+def test_svg_images_are_served_with_correct_mime(tmp_path, monkeypatch):
+    (tmp_path / "img").mkdir()
+    (tmp_path / "img" / "example.svg").write_bytes(SVG)
+    monkeypatch.setattr(web, "_STATIC", tmp_path)
+    response = asyncio.run(guide_image("example.svg"))
     assert response.media_type == "image/svg+xml"
     assert response.headers["x-content-type-options"] == "nosniff"
-    assert response.body == (ROOT / "jira_agent/static/img" / name).read_bytes()
-    assert ElementTree.fromstring(response.body).tag == "{http://www.w3.org/2000/svg}svg"
+    assert response.body == SVG
 
 
 def test_existing_png_still_works():
-    response = asyncio.run(guide_image("go_to_workspace.png"))
+    response = asyncio.run(guide_image("create_new_token.png"))
     assert response.media_type == "image/png"
     assert response.body.startswith(bytes([137, 80, 78, 71, 13, 10, 26, 10]))
 
