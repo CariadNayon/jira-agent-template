@@ -97,7 +97,7 @@ td,th{padding:8px 5px}
 <a href="#start" data-part="start" aria-current="page">Get started<small>Connect Jira</small></a>
 <a href="#ai-development" data-part="ai-development">Develop with AI<small>Local app &amp; own deploy</small></a>
 <a href="#skills-guide" data-part="skills-guide">What are skills?<small>Save &amp; share workflows</small></a>
-<a href="#infrastructure-guide" data-part="infrastructure-guide">App infrastructure<small>Resources &amp; permissions</small></a>
+<a href="#infrastructure-guide" data-part="infrastructure-guide">How it works<small>Big picture &amp; help</small></a>
 <a href="#nutzen" data-part="nutzen">Using the agent<small>Everyday tasks</small></a>
 </nav><main>
 <section class="part" id="start">
@@ -159,7 +159,7 @@ td,th{padding:8px 5px}
 <figcaption>1 · Name → 2 · Permissions → 3 · Create API Token · Click to enlarge</figcaption>
 </figure></li>
 <li><h3>Connect</h3><p>Copy the token, click the yellow <b>Connect Jira</b> button at the top of the app, paste it and click <b>Connect</b>. <span class="info" data-tip="Jira shows the token only once. Never paste it into the chat, screenshots or code. Alternative: Settings → Connections.">i</span></p>
-<p class="hint">Tick <b>Remember for my account</b> to skip this after a restart. <span class="info" data-tip="The token is stored encrypted in your personal workspace folder for up to 30 days. If the box is disabled, the admin setup is missing: see App infrastructure.">i</span></p></li>
+<p class="hint">Tick <b>Remember for my account</b> to skip this after a restart. <span class="info" data-tip="The token is stored encrypted in your personal workspace folder for up to 30 days. If the box is disabled, the admin setup is missing: see How it works → For app administrators.">i</span></p></li>
 <li><h3>Ask your first question</h3><div class="prompt"><pre>Show my open Jira issues.</pre><button class="btn" type="button" data-copy>Copy</button></div><p class="result">The agent lists your issues. It never changes anything without your approval.</p></li>
 </ol>
 <p class="hint">Want your own version of the agent? Continue with <a href="#ai-development">Develop with AI</a>.</p>
@@ -218,15 +218,20 @@ description: Checks an issue for missing information
 1. Read the specified issue.
 2. List missing information without changing the issue.</pre></details>
 <p class="hint">App skills in <code>skills/</code> guide the Jira agent. Development instructions in <code>.claude/skills/</code> guide the AI assistant editing the code.</p></section>
-<section class="part" id="infrastructure-guide"><p class="eyebrow">REFERENCE</p><h2 id="infrastructure">App infrastructure &amp; permissions</h2>
-<p class="lead">The app needs only Jira and Azure OpenAI. On Databricks it also uses your workspace folder for settings and skills.</p>
-<div class="architecture"><div>You in the browser</div><span>↓ Databricks sign-in</span><div>Chat interface → Python agent</div><div class="branches"><div>Jira<br>Your Jira token</div><div>Azure OpenAI<br>Team key (app secret)</div><div>Workspace folder<br>Settings, skills</div></div></div>
-<h3>What does each component do?</h3><table><tr><th>Component</th><th>Purpose</th><th>Configuration / permissions</th></tr>
-<tr><td>Databricks App</td><td>Hosts the chat and Python agent.</td><td>App name in <code>databricks.yml → variables.app_name</code>; grant usage under Share.</td></tr>
-<tr><td>App service principal</td><td>The app's technical identity.</td><td>Access to assigned resources; does not replace a user's table permissions.</td></tr>
-<tr><td>Azure OpenAI</td><td>Generates answers and selects tools.</td><td>Endpoint/deployment in <code>jira_agent/config.yaml</code>; team key from the <code>secret</code> resource.</td></tr>
-<tr><td>Secret scope</td><td>Stores the Azure key.</td><td>Scope = group of secrets; key = an entry. App resource <code>secret</code> needs READ. Values in <code>variables.secret_scope/secret_key</code>.</td></tr>
-<tr><td>Jira</td><td>Reads and edits issues.</td><td>Personal Jira token. Jira project permissions still apply.</td></tr></table>
+<section class="part" id="infrastructure-guide"><p class="eyebrow">THE BIG PICTURE</p><h2 id="infrastructure">How it all fits together</h2>
+<p class="lead">Use the team agent as it is, or build your own version on your PC. Everything you build runs on <b>localhost</b> first. Only if it is useful for your team do you put it on Databricks.</p>
+<figure><button class="screenshot" type="button" aria-label="Enlarge image: From idea to team app"><img src="/jira/static/img/architecture.png" alt="Flow from idea to team app: use the existing agent, or build your own with VS Code and Copilot, run it on localhost and deploy it to Databricks if it is useful for your team" loading="lazy"></button><figcaption>Click to enlarge</figcaption></figure>
+<ul><li><b>Just using it?</b> Connect Jira, chat, save skills. Nothing else to do.</li>
+<li><b>Need something new?</b> Follow <a href="#ai-development">Develop with AI</a>. It only needs Jira and the Azure key.</li>
+<li><b>Want to share it?</b> <code>uv run deploy</code> creates your own app on Databricks. The team app is never overwritten.</li></ul>
+<h3>Troubleshooting</h3><table><tr><th>Symptom</th><th>Check</th></tr>
+<tr><td>Jira connection fails</td><td>Is the token copied correctly, still valid and created for this Jira instance? Connect again after a restart unless you selected Remember.</td></tr>
+<tr><td>“Not signed in” (Databricks)</td><td>Open the app through its Databricks link and sign in again.</td></tr>
+<tr><td>App does not start</td><td>Run <code>uv run start-app</code> and read the message. On Databricks: App → Logs.</td></tr>
+<tr><td>Something went wrong in a chat</td><td>Click <b>Chat log</b> in the header right after the problem. It downloads a text file with your messages, tool calls, results and errors of this chat. Keys and tokens are masked, but ticket content is included: review the file before sharing it.</td></tr>
+<tr><td>Still stuck</td><td>Write to <a href="mailto:nayon.lenz@cariad.technology">nayon.lenz@cariad.technology</a>.</td></tr></table>
+<details id="admin-reference"><summary>For app administrators (Databricks)</summary>
+<p>Only needed for the shared Databricks app. Locally you need none of this.</p>
 <details id="remember-tokens-setup"><summary>Enable “Remember for my account”</summary>
 <p>A disabled checkbox means that a prerequisite is missing. Updating the code alone does not create the encryption secret.</p>
 <ol><li><b>App administrator:</b> create the separate Fernet encryption secret in a restricted secret scope. The configured names are <code>variables.token_encryption_secret_scope</code> and <code>variables.token_encryption_secret_key</code> in <code>databricks.yml</code>.</li>
@@ -249,11 +254,7 @@ description: Checks an issue for missing information
 <h3>User scopes: allowed APIs</h3><p>The app requests these API scopes during user authorization. They do not extend your own permissions.</p>
 <table><tr><th>Scope</th><th>Use</th></tr><tr><td><code>workspace.workspace</code></td><td>Save personal settings, skills and the optional remembered token in your workspace user folder.</td></tr></table>
 <h3>What is stored where?</h3><p>Plaintext session keys, temporary files and approval codes are kept in memory. Run exactly one worker. An optional remembered Jira token is stored encrypted in your personal workspace folder, bound to your account, app and Jira instance. The separate encryption key comes from an app secret; no token is stored in browser storage. Settings and personal skills are stored in the workspace user folder. Team skills are in the repository. Chat history is kept in memory only (last 20 chats per user) and is lost on restart.</p>
-<h3>Troubleshooting</h3><table><tr><th>Symptom</th><th>Check</th></tr>
-<tr><td>“Not signed in”</td><td>Open the app through its Databricks link and sign in again. Do not put a user identity in a chat message.</td></tr>
-<tr><td>Jira connection fails</td><td>Is the token copied correctly, still valid and created for this Jira instance? Reconnect after a restart if you did not select Remember, or if your saved token is no longer valid.</td></tr>
-<tr><td>App does not start</td><td>App → Logs: check resource names, Azure configuration and the latest deployment.</td></tr>
-<tr><td>Something went wrong in a chat</td><td>Click <b>Chat log</b> in the header right after the problem. It downloads a text file with the instructions, your messages, tool calls, results and errors of this chat. Keys and tokens are masked, but ticket content is included: review the file before sharing it. Logs are kept in memory only (last 10 chats, lost on restart).</td></tr></table></section>
+</details></section>
 <section class="part" id="nutzen"><p class="eyebrow">EVERYDAY USE</p><h2>Using the agent</h2>
 <div class="box"><b>Jira not connected yet?</b><p><a href="#jira-token">Create and enter your token</a>.</p></div>
 <h3 id="fragen">What can I ask?</h3><p>The agent can create and edit issues, change status and priority, link issues and log work. For example: “Create a test issue in project ABC and assign it to me.” It asks for required fields and requests approval before every change. Use <code>/issue-draft</code> for a reusable creation workflow.</p>
