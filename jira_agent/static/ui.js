@@ -282,6 +282,9 @@
     var shown = azBanner.style.display === "flex";
     document.documentElement.style.setProperty("--jira-top", (64 + (shown ? azBanner.offsetHeight + 8 : 0)) + "px");
   }
+  // Der Key kann auch außerhalb der Seite auftauchen (Neustart, Terminal): Status erneut prüfen.
+  setInterval(function () { if (azBanner.style.display === "flex" && !azBtn.disabled) loadMe(); }, 5000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) loadMe(); });
   azBtn.addEventListener("click", function () {
     azBtn.disabled = true;
     azMsg.textContent = "The Azure sign-in opens in your browser. Finish it there (up to 3 minutes) \u2026";
