@@ -66,6 +66,10 @@
     '#jira-attach{width:32px;height:32px;border-radius:999px;border:0;background:transparent;color:inherit;cursor:pointer;' +
       'display:inline-flex;align-items:center;justify-content:center;opacity:.75}',
     '#jira-attach:hover{opacity:1;background:rgba(128,128,128,.15)}',
+    '#jira-model{height:32px;max-width:170px;field-sizing:content;border:0;border-radius:999px;padding:0 8px;background:transparent;color:inherit;' +
+      'font-size:12px;opacity:.75;cursor:pointer}',
+    '#jira-model:hover,#jira-model:focus{opacity:1;background:rgba(128,128,128,.15)}',
+    '#jira-model option{color:#111;background:#fff}',
     '#jira-toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:2147483002;padding:8px 14px;border-radius:8px;' +
       'background:#222;color:#fff;font-size:13px;display:none;max-width:90vw}',
     'form.jira-drop{outline:2px dashed #1b5fd1;outline-offset:4px}',
@@ -208,6 +212,7 @@
         if (d.agent_name) agentName = String(d.agent_name);
         if (d.app_version) appVersion = String(d.app_version);
         ensureLayout();
+        updateModelPicker(d);
         bannerRemember.disabled = !d.remember_jira_available;
         bannerRemember.checked = !!d.has_saved_jira_token;
         bannerRemember.parentNode.title = d.remember_jira_available
@@ -316,6 +321,38 @@
   attachBtn.title = "Attach a file (images, CSV, Excel, PDF, text), paste with Ctrl+V or drag and drop";
   attachBtn.setAttribute("aria-label", "Attach a file");
   attachBtn.addEventListener("click", function () { fileInput.click(); });
+
+  /* ---------- Modellwahl im Chat-Feld (gilt ab der nächsten Nachricht) ---------- */
+  var modelSelect = document.createElement("select");
+  modelSelect.id = "jira-model"; modelSelect.hidden = true;
+  modelSelect.title = "Model for your next messages"; modelSelect.setAttribute("aria-label", "Model");
+  var modelCurrent = "";
+  function updateModelPicker(d) {
+    var provider = (d.providers || []).find(function (p) { return p.name === (d.settings || {}).llm_provider; });
+    var names = (d.model_choices || []).slice();
+    modelCurrent = d.effective_deployment || "";
+    if (modelCurrent && names.indexOf(modelCurrent) < 0) names.push(modelCurrent);
+    modelSelect.hidden = !names.length || !!(provider && provider.needs_own_key);
+    modelSelect.textContent = "";
+    names.forEach(function (n) {
+      var o = document.createElement("option"); o.value = n;
+      o.textContent = n + (d.defaults && n === d.defaults.azure_deployment ? " (default)" : "");
+      modelSelect.appendChild(o);
+    });
+    modelSelect.value = modelCurrent;
+  }
+  modelSelect.addEventListener("change", function () {
+    var chosen = modelSelect.value;
+    fetch("/jira/api/model", {
+      method: "POST", credentials: "same-origin",
+      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deployment: chosen })
+    }).then(function (r) { return r.json().then(function (d) { return r.ok ? d : Promise.reject(d.detail || "Error"); }); })
+      .then(function (d) {
+        modelCurrent = d.effective_deployment || chosen;
+        showToast("Model: " + modelCurrent + (d.saved === false ? " (this session only)" : ""), 3000);
+      })
+      .catch(function (e) { modelSelect.value = modelCurrent; showToast(String(e), 6000); });
+  });
 
   var uploadsInFlight = 0;
   var attachments = {};   // Chat-ID -> [{name, reference, file, url}]; die Referenz wird erst beim Senden angehängt
@@ -445,7 +482,13 @@
     renderChips();
     if (!fileInput.isConnected) document.body.appendChild(fileInput);
     var send = document.querySelector('[data-testid="send-button"], [data-testid="stop-button"]');
-    if (send && send.parentNode && attachBtn.nextSibling !== send) send.parentNode.insertBefore(attachBtn, send);
+    if (!send || !send.parentNode) return;
+    // Links in der Leiste (Werkzeugbereich der Oberfläche): Büroklammer und Modellwahl; Senden bleibt rechts.
+    var tools = send.parentNode.firstElementChild;
+    if (!tools || tools === send || tools.tagName !== "DIV") {
+      if (attachBtn.nextSibling !== send) send.parentNode.insertBefore(attachBtn, send);
+    } else if (attachBtn.parentNode !== tools) tools.appendChild(attachBtn);
+    if (modelSelect.previousSibling !== attachBtn) attachBtn.parentNode.insertBefore(modelSelect, attachBtn.nextSibling);
   }
 
   /* ---------- Skills: Vorschläge beim Tippen von "/" ---------- */

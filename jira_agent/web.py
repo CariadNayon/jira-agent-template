@@ -91,6 +91,7 @@ async def me(request: Request, response: Response):
                      "azure_deployment": CFG["llm"]["deployment"], "azure_api_version": CFG["llm"]["api_version"],
                      "detailed_deployment": CFG['llm'].get('detailed_deployment', CFG['llm']['deployment']),
                      "azure_deployments": CFG['llm'].get('deployments', [])},
+        "model_choices": team_deployments(),
         "providers": [{"name": p.name, "label": p.label, "needs_own_key": p.needs_own_key}
                       for p in PROVIDERS.values()],
     }
@@ -212,7 +213,10 @@ async def save_settings(body: Settings, request: Request):
             raise HTTPException(400, str(e)) from None
     else:
         data["azure_endpoint"] = ""
-    settings = {**DEFAULT_SETTINGS, **sanitize(data)}
+    return await _persist_settings(email, token, {**DEFAULT_SETTINGS, **sanitize(data)})
+
+
+async def _persist_settings(email: str, token: str | None, settings: dict) -> dict:
     saved = False
     store = platform.current().settings_store(email, token)
     if store is not None:
@@ -224,6 +228,32 @@ async def save_settings(body: Settings, request: Request):
             return {"settings": settings, "saved": False, "warning": f"For this session only: {type(e).__name__}"}
     user_state(email).settings = settings
     return {"settings": settings, "saved": saved}
+
+
+def team_deployments() -> list[str]:
+    llm = CFG["llm"]
+    names = [llm["deployment"], llm.get("detailed_deployment") or llm["deployment"], *llm.get("deployments", [])]
+    return list(dict.fromkeys(n for n in names if n))
+
+
+class ModelChoice(BaseModel):
+    deployment: str = ""
+
+
+@router.post("/api/model")
+async def choose_model(body: ModelChoice, request: Request):
+    """Modellwahl im Chat-Feld: nur Deployments aus config.yaml (eigene Namen weiter über das Zahnrad)."""
+    email, token = _who(request)
+    if body.deployment and body.deployment not in team_deployments():
+        raise HTTPException(400, "Unknown model.")
+    state = user_state(email)
+    settings = await asyncio.to_thread(load_settings, state, email, token)
+    provider = PROVIDERS.get(settings.get("llm_provider") or "")
+    if provider is not None and provider.needs_own_key:
+        raise HTTPException(400, "With your own Azure key, choose the model in the settings.")
+    chosen = "" if body.deployment == CFG["llm"]["deployment"] else body.deployment
+    result = await _persist_settings(email, token, {**settings, "azure_deployment": chosen})
+    return {**result, "effective_deployment": chosen or CFG["llm"]["deployment"]}
 
 
 # ---------------------------------------------------------------- Dateien (nur für den Besitzer)
