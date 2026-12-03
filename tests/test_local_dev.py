@@ -139,6 +139,23 @@ def test_azure_login_uses_key_even_if_az_reports_an_error(local_client, monkeypa
     assert local_client.post("/jira/api/azure-login", headers=JSON).status_code == 200
 
 
+def test_azure_login_retries_without_windows_broker(monkeypatch):
+    import subprocess
+
+    import jira_agent.keyvault as kv
+    envs = []
+
+    def fake_run(cmd, **kw):
+        envs.append(kw["env"].get("AZURE_CORE_ENABLE_BROKER_ON_WINDOWS"))
+        code = 0 if len(envs) == 2 else 1
+        return subprocess.CompletedProcess(cmd, code, "", "NoNetwork")
+
+    monkeypatch.setattr(kv.shutil, "which", lambda name: "az")
+    monkeypatch.setattr(kv.subprocess, "run", fake_run)
+    assert kv.azure_login("tenant") is True
+    assert envs[0] != "false" and envs[1] == "false"
+
+
 def test_azure_disconnect_removes_key_and_signs_out(local_client, monkeypatch):
     import jira_agent.web as web
     monkeypatch.setenv("AZURE_OPENAI_KEY", "team-key")

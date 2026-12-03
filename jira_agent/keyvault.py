@@ -42,6 +42,13 @@ def azure_login(tenant: str, timeout: int = 180) -> bool:
                                 stdin=subprocess.DEVNULL, env=env)
         if result.returncode != 0:
             _log.warning("Azure sign-in failed: %s", (result.stderr or "").strip()[:300])
+            # Der Windows-Anmelde-Broker (WAM) scheitert manchmal mit "NoNetwork": dann normale Browser-Anmeldung.
+            _log.info("Azure sign-in: retrying in the browser without the Windows broker.")
+            env["AZURE_CORE_ENABLE_BROKER_ON_WINDOWS"] = "false"
+            result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, shell=False,
+                                    stdin=subprocess.DEVNULL, env=env)
+            if result.returncode != 0:
+                _log.warning("Azure sign-in retry failed: %s", (result.stderr or "").strip()[:300])
         return result.returncode == 0
     except subprocess.TimeoutExpired:
         _log.warning("Azure sign-in timed out after %s s.", timeout)
