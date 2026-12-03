@@ -49,6 +49,9 @@
       'display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;font-size:13px;' +
       'background:#fff8e1;color:#4a3800;border:1px solid #f0c36d;box-shadow:0 2px 8px rgba(0,0,0,.12)}',
     '#jira-banner{top:var(--jira-top,64px)}',
+    /* Im Seitenfluss über dem Chat: der Chat rutscht nach unten statt verdeckt zu werden */
+    '#jira-notices.jira-inflow{flex:none}',
+    '#jira-notices.jira-inflow > div{position:relative;top:auto;left:auto;transform:none;width:min(720px,calc(100% - 16px));margin:8px auto 0}',
     '#jira-banner.ok,#jira-azure.ok{background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7}',
     '#jira-azure b{margin-right:4px}',
     '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
@@ -210,6 +213,7 @@
   function ensureLayout() {
     if (!document.body) return;
     if (!overlay.isConnected) document.body.appendChild(overlay);
+    mountNotices();
     var header = document.querySelector("header.sticky") || document.querySelector("header");
     var right = header && header.querySelector(".ml-auto");
     if (right) {
@@ -233,6 +237,21 @@
     }
     versionEl.hidden = !appVersion;
     if (document.title !== agentName) document.title = agentName;
+  }
+
+  /* Banner-Container ganz oben im Chat-Bereich; ohne bekannte Struktur bleiben die Banner oben fixiert. */
+  var notices = document.createElement("div");
+  notices.id = "jira-notices";
+  function mountNotices() {
+    if (!document.body) return;
+    var main = document.querySelector("main");
+    var inflow = !!main;
+    if (inflow) {
+      if (notices.parentNode !== main || main.firstChild !== notices) main.insertBefore(notices, main.firstChild);
+    } else if (notices.parentNode !== document.body) document.body.appendChild(notices);
+    notices.classList.toggle("jira-inflow", inflow);
+    if (azBanner && azBanner.parentNode !== notices) notices.insertBefore(azBanner, notices.firstChild);
+    if (banner && banner.parentNode !== notices) notices.appendChild(banner);
   }
 
   function loadMe() {
@@ -299,7 +318,7 @@
   function showAzure(show) {
     if (azDismissed && !azBanner.classList.contains("ok")) show = false;
     var done = azBanner.classList.contains("ok");
-    if (!azBanner.isConnected && document.body) document.body.appendChild(azBanner);
+    mountNotices();
     if (show) azBanner.style.display = "flex"; else if (!done) azBanner.style.display = "none";
     var shown = azBanner.style.display === "flex";
     document.documentElement.style.setProperty("--jira-top", (64 + (shown ? azBanner.offsetHeight + 8 : 0)) + "px");
@@ -354,7 +373,7 @@
   function showBanner(show) {
     if (bannerDismissed && !banner.classList.contains("ok")) show = false;
     bannerWanted = show;
-    if (!banner.isConnected && document.body) document.body.appendChild(banner);
+    mountNotices();
     if (show) { banner.className = ""; banner.querySelector("b").textContent = "Connect Jira:"; banner.style.display = "flex"; }
     else if (!banner.classList.contains("ok")) banner.style.display = "none";
   }
