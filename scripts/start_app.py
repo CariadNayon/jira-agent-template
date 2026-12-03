@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import os
 import socket
 import sys
 from pathlib import Path
@@ -35,7 +36,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--workers", default="1", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
-    from dotenv import load_dotenv
+    from dotenv import dotenv_values
     from jira_agent.platform import on_databricks
     from agent_server.start_server import main as serve, require_single_worker
 
@@ -46,7 +47,9 @@ def main(argv: list[str] | None = None) -> None:
         return
     from scripts import local_preflight
     local_preflight.run(ROOT)
-    load_dotenv(ROOT / ".env", override=True)
+    for name, value in dotenv_values(ROOT / ".env").items():   # leere Zeilen dürfen den Key-Vault-Key nicht löschen
+        if value:
+            os.environ[name] = value
     port = args.port or 8000
     if not port_free(port):
         sys.exit(f"Port {port} ist belegt – läuft die App schon? Sonst: uv run start-app --port {port + 1}")

@@ -23,7 +23,7 @@ Voraussetzung ist nur [uv](https://docs.astral.sh/uv/getting-started/installatio
 uv run start-app
 ```
 
-Beim ersten Start legt der Befehl `.env` an und fragt verdeckt nach `JIRA_TOKEN` und `AZURE_OPENAI_KEY` (Enter überspringt; beides geht auch später in der App). Danach **http://127.0.0.1:8000** öffnen: dieselbe Oberfläche wie die Live-App. Der Start dauert wenige Sekunden.
+Beim ersten Start legt der Befehl `.env` an und fragt verdeckt nach `JIRA_TOKEN` und `AZURE_OPENAI_KEY` (der Azure-Key wird nach `az login` automatisch aus dem Key Vault geladen, sofern du Zugriff hast; sonst einfügen) (Enter überspringt; beides geht auch später in der App). Danach **http://127.0.0.1:8000** öffnen: dieselbe Oberfläche wie die Live-App. Der Start dauert wenige Sekunden.
 
 Ob lokal oder auf Databricks, erkennt die App selbst (`jira_agent/platform/`):
 

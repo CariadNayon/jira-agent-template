@@ -19,7 +19,7 @@ Läuft ohne Databricks, Jira oder Modell (FakeJira/FakeFiles aus `jira_agent/tes
 uv run start-app
 ```
 
-Chat unter http://127.0.0.1:8000 – dieselbe Oberfläche wie die Live-App, ohne Node.js und ohne Databricks. Vorher prüft der Start `.env` (wird angelegt) und fragt fehlende `JIRA_TOKEN`/`AZURE_OPENAI_KEY` verdeckt ab (nur in einem echten Terminal; sonst den Nutzer die Werte **selbst** in `.env` eintragen lassen, nie in den Chat).
+Chat unter http://127.0.0.1:8000 – dieselbe Oberfläche wie die Live-App, ohne Node.js und ohne Databricks. Vorher prüft der Start `.env` (wird angelegt) und lädt den Azure-Key nach `az login` automatisch aus dem Key Vault (bei Zugriff; sonst Abfrage) und fragt fehlende `JIRA_TOKEN`/`AZURE_OPENAI_KEY` verdeckt ab (nur in einem echten Terminal; sonst den Nutzer die Werte **selbst** in `.env` eintragen lassen, nie in den Chat).
 
 Lokal liegen Einstellungen und eigene Skills in `.local/` (JSON, nicht in Git); der Chatverlauf hält bis zum Neustart. Auf Databricks stellt sich alles automatisch um (`jira_agent/platform/`).
 
