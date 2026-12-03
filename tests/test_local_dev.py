@@ -128,3 +128,12 @@ def test_azure_login_not_available_on_databricks():
     install(app)
     with TestClient(app, base_url="http://127.0.0.1:8000") as c:
         assert c.post("/jira/api/azure-login", headers=JSON).status_code == 404
+
+
+def test_azure_login_uses_key_even_if_az_reports_an_error(local_client, monkeypatch):
+    import jira_agent.web as web
+    monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
+    logins = []
+    monkeypatch.setattr(web, "fetch_team_key", lambda vault: "team-key" if logins else "")
+    monkeypatch.setattr(web, "azure_login", lambda tenant: logins.append(1) or False)
+    assert local_client.post("/jira/api/azure-login", headers=JSON).status_code == 200

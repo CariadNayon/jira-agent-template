@@ -124,7 +124,8 @@ async def azure_sign_in(response: Response):
 
     def sign_in() -> str:
         key = fetch_team_key(vault)          # evtl. schon angemeldet
-        if not key and azure_login(vault.get("tenant", "")):
+        if not key:
+            azure_login(vault.get("tenant", ""))   # Ergebnis egal: entscheidend ist, ob der Key danach lesbar ist
             key = fetch_team_key(vault)
         return key
     try:

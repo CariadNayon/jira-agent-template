@@ -4,9 +4,12 @@ Der Key wird nur zurückgegeben und im Speicher gehalten; er wird nie geloggt od
 """
 from __future__ import annotations
 
+import logging
+import os
 import shutil
 import subprocess
 
+_log = logging.getLogger(__name__)
 HELP_CONTACT = "nayon.lenz@cariad.technology"
 
 
@@ -30,8 +33,19 @@ def azure_login(tenant: str, timeout: int = 180) -> bool:
     try:
         az = shutil.which("az")
         if not az:
+            _log.warning("Azure sign-in: 'az' (Azure CLI) not found on PATH.")
             return False
         cmd = [az, "login", "--only-show-errors"] + (["--tenant", tenant] if tenant else [])
-        return subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, shell=False).returncode == 0
-    except Exception:
+        # Ohne Tastatur: keine Subscription-Abfrage (sonst wartet az im Hintergrund ewig).
+        env = {**os.environ, "AZURE_CORE_LOGIN_EXPERIENCE_V2": "off"}
+        result = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, shell=False,
+                                stdin=subprocess.DEVNULL, env=env)
+        if result.returncode != 0:
+            _log.warning("Azure sign-in failed: %s", (result.stderr or "").strip()[:300])
+        return result.returncode == 0
+    except subprocess.TimeoutExpired:
+        _log.warning("Azure sign-in timed out after %s s.", timeout)
+        return False
+    except Exception as e:
+        _log.warning("Azure sign-in failed: %s", type(e).__name__)
         return False
