@@ -54,6 +54,8 @@
     '#jira-azure b{margin-right:4px}',
     '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
     '#jira-azure button:disabled{opacity:.6;cursor:default}',
+    '#jira-azure button[data-x]{margin-left:auto;padding:0 6px;background:transparent;color:inherit;font-size:20px;line-height:1;opacity:.6}',
+    '#jira-azure button[data-x]:hover{opacity:1}',
     '#jira-azure.ok button,#jira-azure.ok span{display:none}',
     '#jira-azure .msg{width:100%;font-size:12px}',
     '#jira-azure .msg:empty{display:none}',
@@ -273,9 +275,18 @@
   var azBanner = document.createElement("div");
   azBanner.id = "jira-azure";
   azBanner.innerHTML = '<b>Azure:</b><span>Sign in to load the team AI key.</span>' +
-    '<button type="button" data-az>Sign in to Azure</button><div class="msg"></div>';
+    '<button type="button" data-az>Sign in to Azure</button>' +
+    '<button type="button" data-x aria-label="Dismiss" title="Dismiss">\u00D7</button><div class="msg"></div>';
   var azBtn = azBanner.querySelector("[data-az]"), azMsg = azBanner.querySelector(".msg");
+  var azDismissed = false;
+  try { azDismissed = sessionStorage.getItem("jira-azure-dismissed") === "1"; } catch (e) {}
+  azBanner.querySelector("[data-x]").addEventListener("click", function () {
+    azDismissed = true;
+    try { sessionStorage.setItem("jira-azure-dismissed", "1"); } catch (e) {}
+    showAzure(false);
+  });
   function showAzure(show) {
+    if (azDismissed && !azBanner.classList.contains("ok")) show = false;
     var done = azBanner.classList.contains("ok");
     if (!azBanner.isConnected && document.body) document.body.appendChild(azBanner);
     if (show) azBanner.style.display = "flex"; else if (!done) azBanner.style.display = "none";
