@@ -137,3 +137,24 @@ def test_azure_login_uses_key_even_if_az_reports_an_error(local_client, monkeypa
     monkeypatch.setattr(web, "fetch_team_key", lambda vault: "team-key" if logins else "")
     monkeypatch.setattr(web, "azure_login", lambda tenant: logins.append(1) or False)
     assert local_client.post("/jira/api/azure-login", headers=JSON).status_code == 200
+
+
+def test_azure_disconnect_removes_key_and_signs_out(local_client, monkeypatch):
+    import jira_agent.web as web
+    monkeypatch.setenv("AZURE_OPENAI_KEY", "team-key")
+    signed_out = []
+    monkeypatch.setattr(web, "azure_logout", lambda: signed_out.append(1) or True)
+    assert local_client.get("/jira/api/me").json()["azure_key_ready"] is True
+    res = local_client.delete("/jira/api/azure-login")
+    assert res.status_code == 200 and res.json()["az_signed_out"] is True and signed_out
+    assert local_client.get("/jira/api/me").json()["azure_key_ready"] is False
+
+
+def test_azure_disconnect_not_available_on_databricks():
+    from fastapi import FastAPI
+
+    from jira_agent.web import install
+    app = FastAPI()
+    install(app)
+    with TestClient(app, base_url="http://127.0.0.1:8000") as c:
+        assert c.delete("/jira/api/azure-login").status_code == 404

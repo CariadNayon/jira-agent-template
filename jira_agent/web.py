@@ -20,7 +20,7 @@ from pydantic import BaseModel
 
 from jira_agent import CFG, __version__, chatlog, platform
 from jira_agent.jira_client import JiraClient, JiraError
-from jira_agent.keyvault import HELP_CONTACT, azure_login, fetch_team_key
+from jira_agent.keyvault import HELP_CONTACT, azure_login, azure_logout, fetch_team_key
 from jira_agent.llm import PROVIDERS, check_azure_endpoint
 from jira_agent.platform import local_mode_active
 from jira_agent.platform.databricks import user_client
@@ -137,6 +137,17 @@ async def azure_sign_in(response: Response):
                                  f"Please contact {HELP_CONTACT} for help.")
     os.environ["AZURE_OPENAI_KEY"] = key
     return {"status": "ok"}
+
+
+@router.delete("/api/azure-login")
+async def azure_sign_out(response: Response):
+    """Von Azure lösen: Team-Key aus dem Speicher entfernen und `az logout` ausführen (nur lokal)."""
+    response.headers['Cache-Control'] = 'private, no-store'
+    if not local_mode_active() or not CFG["llm"].get("key_vault"):
+        raise HTTPException(404, "Not available.")
+    os.environ.pop("AZURE_OPENAI_KEY", None)
+    signed_out = await asyncio.to_thread(azure_logout)
+    return {"status": "ok", "az_signed_out": signed_out}
 
 
 # ---------------------------------------------------------------- Keys (nur Speicher)

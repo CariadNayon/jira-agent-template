@@ -54,8 +54,9 @@
     '#jira-azure b{margin-right:4px}',
     '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
     '#jira-azure button:disabled{opacity:.6;cursor:default}',
-    '#jira-azure button[data-x]{margin-left:auto;padding:0 6px;background:transparent;color:inherit;font-size:20px;line-height:1;opacity:.6}',
-    '#jira-azure button[data-x]:hover{opacity:1}',
+    '#jira-banner,#jira-azure{padding-right:36px}',
+    '#jira-azure button[data-x],#jira-banner button[data-x]{position:absolute;top:8px;right:8px;margin:0;padding:0 6px;background:transparent;color:inherit;font-size:20px;line-height:1;opacity:.6}',
+    '#jira-azure button[data-x]:hover,#jira-banner button[data-x]:hover{opacity:1}',
     '#jira-azure.ok button,#jira-azure.ok span{display:none}',
     '#jira-azure .msg{width:100%;font-size:12px}',
     '#jira-azure .msg:empty{display:none}',
@@ -235,6 +236,8 @@
         if (d.app_version) appVersion = String(d.app_version);
         ensureLayout();
         updateModelPicker(d);
+        if (d.azure_key_ready) { azDismissed = false; try { sessionStorage.removeItem("jira-azure-dismissed"); } catch (e) {} }
+        if (d.has_jira_token) { bannerDismissed = false; try { sessionStorage.removeItem("jira-banner-dismissed"); } catch (e) {} }
         showAzure(!!d.azure_login_available && !d.azure_key_ready);
         bannerRemember.disabled = !d.remember_jira_available;
         bannerRemember.checked = !!d.has_saved_jira_token;
@@ -320,6 +323,7 @@
   banner.id = "jira-banner";
   banner.innerHTML =
     '<b>Connect Jira:</b><span>Enter your Jira Personal Access Token.</span>' +
+    '<button type="button" data-x aria-label="Dismiss" title="Dismiss">\u00D7</button>' +
     '<form data-token-form method="post" novalidate>' +
     '<input class="jira-user" type="text" name="username" value="jira-token" autocomplete="username" readonly tabindex="-1" aria-hidden="true">' +
     '<input type="password" name="password" autocomplete="current-password" placeholder="Paste your Jira token here …" aria-label="Jira Personal Access Token">' +
@@ -332,8 +336,15 @@
   var bannerRememberHelp = banner.querySelector(".remember-help");
   var bannerRememberReason = banner.querySelector("[data-remember-reason]");
   var bannerMsg = banner.querySelector(".msg");
-  var bannerWanted = false;
+  var bannerWanted = false, bannerDismissed = false;
+  try { bannerDismissed = sessionStorage.getItem("jira-banner-dismissed") === "1"; } catch (e) {}
+  banner.querySelector("[data-x]").addEventListener("click", function () {
+    bannerDismissed = true;
+    try { sessionStorage.setItem("jira-banner-dismissed", "1"); } catch (e) {}
+    showBanner(false);
+  });
   function showBanner(show) {
+    if (bannerDismissed && !banner.classList.contains("ok")) show = false;
     bannerWanted = show;
     if (!banner.isConnected && document.body) document.body.appendChild(banner);
     if (show) { banner.className = ""; banner.querySelector("b").textContent = "Connect Jira:"; banner.style.display = "flex"; }

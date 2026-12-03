@@ -16,6 +16,7 @@
   input[type=text],input[type=password],select,textarea{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #ccc;border-radius:6px;font:inherit}
   textarea{min-height:240px;font-family:ui-monospace,Consolas,monospace}
   .row{display:flex;gap:8px;align-items:center;margin-top:8px}
+  .row[hidden]{display:none}
   button.btn{padding:7px 14px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer}
   button.primary{background:#1b5fd1;color:#fff;border-color:#1b5fd1}
   .hint{color:#666;font-size:12px;margin-top:4px}
@@ -57,6 +58,7 @@
   <label for="azureKey">Your Azure OpenAI key (optional)</label>
   <input id="azureKey" type="password" autocomplete="off">
   <div class="row"><button class="btn" id="setAzure">Use Azure key</button><span id="azureMsg"></span></div>
+  <div class="row" id="azureLogoutRow" hidden><button class="btn" id="azureLogout" title="Removes the team key from this app and signs the Azure CLI (az) out on this computer.">Disconnect from Azure</button><span id="azureLogoutMsg"></span></div>
   <div class="row" style="margin-top:24px"><button class="btn" id="logout">Disconnect and forget saved token</button></div>
 </section>
 
@@ -214,6 +216,8 @@
       $("rememberJiraHint").textContent += " Remembered until " + new Date(me.jira_saved_until * 1000).toLocaleDateString("en-GB") + ".";
     }
     msg("azureMsg", me.has_azure_key ? "Your Azure key is set" : "", true);
+    $("azureLogoutRow").hidden = !me.azure_login_available;
+    $("azureLogout").disabled = !me.azure_key_ready;
   }
 
   function renderProviders() {
@@ -296,6 +300,12 @@
     try { await api("/jira/api/credentials", { method: "POST", body: JSON.stringify({ azure_key: key }) });
       $("azureKey").value = ""; msg("azureMsg", "Your Azure key is set for this session.", true); }
     catch (e) { msg("azureMsg", e.message, false); }
+  });
+  $("azureLogout").addEventListener("click", async function () {
+    try { var r = await api("/jira/api/azure-login", { method: "DELETE" });
+      msg("azureLogoutMsg", r.az_signed_out ? "Disconnected. Azure CLI signed out." : "Team key removed. The Azure CLI was not signed out (run 'az logout' yourself).", true);
+      await load(); notifyPage(); }
+    catch (e) { msg("azureLogoutMsg", e.message, false); }
   });
   $("logout").addEventListener("click", async function () {
     try { var result = await api("/jira/api/credentials", { method: "DELETE" });

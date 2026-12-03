@@ -49,3 +49,15 @@ def azure_login(tenant: str, timeout: int = 180) -> bool:
     except Exception as e:
         _log.warning("Azure sign-in failed: %s", type(e).__name__)
         return False
+
+
+def azure_logout(timeout: int = 60) -> bool:
+    """`az logout`: meldet die Azure CLI auf diesem Rechner ab. True bei Erfolg."""
+    try:
+        az = shutil.which("az")
+        if not az:
+            return False
+        return subprocess.run([az, "logout"], capture_output=True, text=True, timeout=timeout, shell=False,
+                              stdin=subprocess.DEVNULL).returncode == 0
+    except Exception:
+        return False
