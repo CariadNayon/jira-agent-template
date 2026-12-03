@@ -1,5 +1,6 @@
 from dotenv import dotenv_values
 
+from jira_agent import keyvault as kv
 from scripts import local_preflight as pf
 
 
@@ -28,8 +29,8 @@ def test_missing_key_is_asked_hidden_and_saved_without_echo(tmp_path, monkeypatc
 
 
 def _fake_az(monkeypatch, returncode=0, stdout="kv-secret-xyz\n"):
-    monkeypatch.setattr(pf.shutil, "which", lambda _: "az.cmd")
-    monkeypatch.setattr(pf.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": returncode, "stdout": stdout})())
+    monkeypatch.setattr(kv.shutil, "which", lambda _: "az.cmd")
+    monkeypatch.setattr(kv.subprocess, "run", lambda *a, **k: type("R", (), {"returncode": returncode, "stdout": stdout})())
 
 
 def _real_root(tmp_path):
@@ -64,5 +65,5 @@ def test_key_vault_failure_falls_back_to_prompt(tmp_path, monkeypatch, capsys):
 
 
 def test_missing_az_cli_does_not_crash(tmp_path, monkeypatch):
-    monkeypatch.setattr(pf.shutil, "which", lambda _: None)
+    monkeypatch.setattr(kv.shutil, "which", lambda _: None)
     assert pf.key_vault_key(_real_root(tmp_path)) == ""

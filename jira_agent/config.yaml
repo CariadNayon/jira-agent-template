@@ -29,6 +29,7 @@ llm:
   key_vault:                           # nur lokal: Team-Key per 'az login' laden (siehe scripts/local_preflight.py)
     name: defmgtai-eu-we-dev-kv
     secret: gpt-4-api-key
+    tenant: c5f6f6e0-4c59-4aa1-bcd7-033f5f211b1c   # für den Knopf "Sign in to Azure" im Chat
   max_inflight: 1                      # gleichzeitige Modellantworten pro Azure-Deployment/Worker
   max_pending: 8                       # begrenzte Warteschlange; kein Neustart von Agentenläufen
   queue_wait_seconds: 60               # kumulatives Queue-/Cooldown-Wartebudget pro Agentenlauf

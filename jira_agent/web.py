@@ -7,7 +7,9 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import re
+import threading
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -18,6 +20,7 @@ from pydantic import BaseModel
 
 from jira_agent import CFG, __version__, chatlog, platform
 from jira_agent.jira_client import JiraClient, JiraError
+from jira_agent.keyvault import HELP_CONTACT, azure_login, fetch_team_key
 from jira_agent.llm import PROVIDERS, check_azure_endpoint
 from jira_agent.platform import local_mode_active
 from jira_agent.platform.databricks import user_client
@@ -79,6 +82,8 @@ async def me(request: Request, response: Response):
         "agent_name_default": default_agent_name(state.jira_display_name),
         "has_jira_token": bool(state.creds.get("jira_token")),
         "has_azure_key": bool(state.creds.get("azure_key")),
+        "azure_key_ready": _azure_key_ready(state, settings),
+        "azure_login_available": local_mode_active() and bool(CFG["llm"].get("key_vault")),
         "remember_jira_available": remembering['available'],
         "remember_jira_reason": remembering['reason'],
         "remember_jira_message": remembering['message'],
@@ -95,6 +100,42 @@ async def me(request: Request, response: Response):
         "providers": [{"name": p.name, "label": p.label, "needs_own_key": p.needs_own_key}
                       for p in PROVIDERS.values()],
     }
+
+
+def _azure_key_ready(state, settings: dict) -> bool:
+    provider = PROVIDERS.get(settings.get("llm_provider") or "")
+    if provider is not None and provider.needs_own_key:
+        return bool(state.creds.get("azure_key"))
+    return bool((os.environ.get("AZURE_OPENAI_KEY") or "").strip())
+
+
+_azure_login_lock = threading.Lock()
+
+
+@router.post("/api/azure-login")
+async def azure_sign_in(response: Response):
+    """Knopf "Sign in to Azure": `az login` im Browser dieses Rechners, danach Team-Key aus dem Key Vault (nur lokal)."""
+    response.headers['Cache-Control'] = 'private, no-store'
+    vault = CFG["llm"].get("key_vault")
+    if not local_mode_active() or not vault:
+        raise HTTPException(404, "Not available.")
+    if not _azure_login_lock.acquire(blocking=False):
+        raise HTTPException(409, "The Azure sign-in is already running. Finish it in your browser window.")
+
+    def sign_in() -> str:
+        key = fetch_team_key(vault)          # evtl. schon angemeldet
+        if not key and azure_login(vault.get("tenant", "")):
+            key = fetch_team_key(vault)
+        return key
+    try:
+        key = await asyncio.to_thread(sign_in)
+    finally:
+        _azure_login_lock.release()
+    if not key:
+        raise HTTPException(502, "Azure sign-in did not work or you have no access to the key. "
+                                 f"Please contact {HELP_CONTACT} for help.")
+    os.environ["AZURE_OPENAI_KEY"] = key
+    return {"status": "ok"}
 
 
 # ---------------------------------------------------------------- Keys (nur Speicher)

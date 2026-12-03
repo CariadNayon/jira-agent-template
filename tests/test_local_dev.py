@@ -94,3 +94,37 @@ def test_missing_team_key_names_the_env_variable(monkeypatch):
         llm.central_key({})
     monkeypatch.setenv("AZURE_OPENAI_KEY", " team-key ")
     assert llm.central_key({}) == "team-key"
+
+
+def test_azure_login_loads_team_key_into_memory_only(local_client, monkeypatch):
+    import jira_agent.web as web
+    monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
+    me = local_client.get("/jira/api/me").json()
+    assert me["azure_login_available"] is True and me["azure_key_ready"] is False
+
+    logins = []
+    monkeypatch.setattr(web, "fetch_team_key", lambda vault: "team-key" if logins else "")
+    monkeypatch.setattr(web, "azure_login", lambda tenant: logins.append(tenant) or True)
+    res = local_client.post("/jira/api/azure-login", headers=JSON)
+    assert res.status_code == 200 and "team-key" not in res.text
+    assert logins and logins[0]
+    me = local_client.get("/jira/api/me").json()
+    assert me["azure_key_ready"] is True and "team-key" not in json.dumps(me)
+
+
+def test_azure_login_failure_names_the_contact(local_client, monkeypatch):
+    import jira_agent.web as web
+    monkeypatch.setattr(web, "fetch_team_key", lambda vault: "")
+    monkeypatch.setattr(web, "azure_login", lambda tenant: False)
+    res = local_client.post("/jira/api/azure-login", headers=JSON)
+    assert res.status_code == 502 and "nayon.lenz@cariad.technology" in res.json()["detail"]
+
+
+def test_azure_login_not_available_on_databricks():
+    from fastapi import FastAPI
+
+    from jira_agent.web import install
+    app = FastAPI()
+    install(app)
+    with TestClient(app, base_url="http://127.0.0.1:8000") as c:
+        assert c.post("/jira/api/azure-login", headers=JSON).status_code == 404

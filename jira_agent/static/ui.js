@@ -46,10 +46,17 @@
     '.jira-confirm.jira-decline{background:transparent;color:inherit;border:1px solid rgba(128,128,128,.5)}',
     '.jira-confirm.jira-decline:hover{background:rgba(128,128,128,.15)}',
     /* Jira-Banner */
-    '#jira-banner{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;width:min(720px,92vw);box-sizing:border-box;' +
+    '#jira-banner,#jira-azure{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;width:min(720px,92vw);box-sizing:border-box;' +
       'display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;font-size:13px;' +
       'background:#fff8e1;color:#4a3800;border:1px solid #f0c36d;box-shadow:0 2px 8px rgba(0,0,0,.12)}',
-    '#jira-banner.ok{background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7}',
+    '#jira-banner{top:var(--jira-top,64px)}',
+    '#jira-banner.ok,#jira-azure.ok{background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7}',
+    '#jira-azure b{margin-right:4px}',
+    '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
+    '#jira-azure button:disabled{opacity:.6;cursor:default}',
+    '#jira-azure.ok button,#jira-azure.ok span{display:none}',
+    '#jira-azure .msg{width:100%;font-size:12px}',
+    '#jira-azure .msg:empty{display:none}',
     '#jira-banner b{margin-right:4px}',
     '#jira-banner form{display:contents}',
     '#jira-banner input.jira-user{position:absolute;width:1px;height:1px;min-width:0;padding:0;border:0;opacity:0;overflow:hidden}',
@@ -66,10 +73,23 @@
     '#jira-attach{width:32px;height:32px;border-radius:999px;border:0;background:transparent;color:inherit;cursor:pointer;' +
       'display:inline-flex;align-items:center;justify-content:center;opacity:.75}',
     '#jira-attach:hover{opacity:1;background:rgba(128,128,128,.15)}',
-    '#jira-model{height:32px;max-width:170px;field-sizing:content;border:0;border-radius:999px;padding:0 8px;background:transparent;color:inherit;' +
-      'font-size:12px;opacity:.75;cursor:pointer}',
-    '#jira-model:hover,#jira-model:focus{opacity:1;background:rgba(128,128,128,.15)}',
-    '#jira-model option{color:#111;background:#fff}',
+    '#jira-model{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:999px;' +
+      'background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;opacity:.8;white-space:nowrap}',
+    '#jira-model[hidden]{display:none}',
+    '#jira-model:hover,#jira-model[aria-expanded="true"]{opacity:1;background:rgba(128,128,128,.15)}',
+    '#jira-model svg{transition:transform .15s}',
+    '#jira-model[aria-expanded="true"] svg{transform:rotate(180deg)}',
+    '#jira-model-menu{position:fixed;z-index:2147483001;min-width:250px;max-height:min(60vh,420px);overflow:auto;padding:6px;' +
+      'border-radius:14px;border:1px solid var(--border,rgba(128,128,128,.3));background:var(--popover,#fff);' +
+      'color:var(--popover-foreground,#222);box-shadow:0 10px 32px rgba(0,0,0,.16);font-size:13px}',
+    '#jira-model-menu[hidden]{display:none}',
+    '#jira-model-menu .hd{padding:6px 10px 4px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.6}',
+    '#jira-model-menu button{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;padding:8px 10px;' +
+      'border:0;border-radius:9px;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}',
+    '#jira-model-menu button:hover,#jira-model-menu button.act{background:var(--accent,rgba(128,128,128,.15))}',
+    '#jira-model-menu .tag{font-size:11px;opacity:.6;margin-left:8px}',
+    '#jira-model-menu .chk{width:14px;flex:none;opacity:0}',
+    '#jira-model-menu button[aria-selected="true"] .chk{opacity:1}',
     '#jira-toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:2147483002;padding:8px 14px;border-radius:8px;' +
       'background:#222;color:#fff;font-size:13px;display:none;max-width:90vw}',
     'form.jira-drop{outline:2px dashed #1b5fd1;outline-offset:4px}',
@@ -213,6 +233,7 @@
         if (d.app_version) appVersion = String(d.app_version);
         ensureLayout();
         updateModelPicker(d);
+        showAzure(!!d.azure_login_available && !d.azure_key_ready);
         bannerRemember.disabled = !d.remember_jira_available;
         bannerRemember.checked = !!d.has_saved_jira_token;
         bannerRemember.parentNode.title = d.remember_jira_available
@@ -247,6 +268,38 @@
     setter.call(ta, text);
     ta.dispatchEvent(new Event("input", { bubbles: true }));
   }
+
+  /* ---------- Azure-Banner (nur lokal): fehlt der Team-Key, per Knopf anmelden ---------- */
+  var azBanner = document.createElement("div");
+  azBanner.id = "jira-azure";
+  azBanner.innerHTML = '<b>Azure:</b><span>Sign in to load the team AI key.</span>' +
+    '<button type="button" data-az>Sign in to Azure</button><div class="msg"></div>';
+  var azBtn = azBanner.querySelector("[data-az]"), azMsg = azBanner.querySelector(".msg");
+  function showAzure(show) {
+    var done = azBanner.classList.contains("ok");
+    if (!azBanner.isConnected && document.body) document.body.appendChild(azBanner);
+    if (show) azBanner.style.display = "flex"; else if (!done) azBanner.style.display = "none";
+    var shown = azBanner.style.display === "flex";
+    document.documentElement.style.setProperty("--jira-top", (64 + (shown ? azBanner.offsetHeight + 8 : 0)) + "px");
+  }
+  azBtn.addEventListener("click", function () {
+    azBtn.disabled = true;
+    azMsg.textContent = "The Azure sign-in opens in your browser. Finish it there (up to 3 minutes) \u2026";
+    showAzure(true);
+    fetch("/jira/api/azure-login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" })
+      .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
+      .then(function (res) {
+        if (!res.ok) { azMsg.textContent = (res.d && res.d.detail) || "Azure sign-in failed. Please contact nayon.lenz@cariad.technology for help."; return; }
+        azBanner.classList.add("ok"); azBanner.querySelector("b").textContent = "Azure connected";
+        azMsg.textContent = "Team key loaded.";
+        setTimeout(function () {
+          azBanner.classList.remove("ok"); azBanner.querySelector("b").textContent = "Azure:"; azMsg.textContent = ""; showAzure(false);
+        }, 3500);
+        loadMe();
+      })
+      .catch(function () { azMsg.textContent = "Azure sign-in failed. Please contact nayon.lenz@cariad.technology for help."; })
+      .finally(function () { azBtn.disabled = false; if (!azBanner.classList.contains("ok")) showAzure(true); });
+  });
 
   /* ---------- Jira-Banner: solange kein Token gesetzt ist ---------- */
   var banner = document.createElement("div");
@@ -323,36 +376,88 @@
   attachBtn.addEventListener("click", function () { fileInput.click(); });
 
   /* ---------- Modellwahl im Chat-Feld (gilt ab der nächsten Nachricht) ---------- */
-  var modelSelect = document.createElement("select");
-  modelSelect.id = "jira-model"; modelSelect.hidden = true;
-  modelSelect.title = "Model for your next messages"; modelSelect.setAttribute("aria-label", "Model");
-  var modelCurrent = "";
+  var CHEVRON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
+  var CHECK = '<svg class="chk" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+  var modelBtn = document.createElement("button");
+  modelBtn.id = "jira-model"; modelBtn.type = "button"; modelBtn.hidden = true;
+  modelBtn.title = "Model for your next messages"; modelBtn.setAttribute("aria-label", "Model");
+  modelBtn.setAttribute("aria-haspopup", "listbox"); modelBtn.setAttribute("aria-expanded", "false");
+  var modelMenu = document.createElement("div");
+  modelMenu.id = "jira-model-menu"; modelMenu.hidden = true; modelMenu.setAttribute("role", "listbox");
+  var modelCurrent = "", modelDefaults = {}, modelNames = [], modelActive = -1;
   function updateModelPicker(d) {
     var provider = (d.providers || []).find(function (p) { return p.name === (d.settings || {}).llm_provider; });
-    var names = (d.model_choices || []).slice();
+    modelNames = (d.model_choices || []).slice();
+    modelDefaults = d.defaults || {};
     modelCurrent = d.effective_deployment || "";
-    if (modelCurrent && names.indexOf(modelCurrent) < 0) names.push(modelCurrent);
-    modelSelect.hidden = !names.length || !!(provider && provider.needs_own_key);
-    modelSelect.textContent = "";
-    names.forEach(function (n) {
-      var o = document.createElement("option"); o.value = n;
-      o.textContent = n + (d.defaults && n === d.defaults.azure_deployment ? " (default)" : "");
-      modelSelect.appendChild(o);
-    });
-    modelSelect.value = modelCurrent;
+    if (modelCurrent && modelNames.indexOf(modelCurrent) < 0) modelNames.push(modelCurrent);
+    modelBtn.hidden = !modelNames.length || !!(provider && provider.needs_own_key);
+    if (modelBtn.hidden) closeModelMenu();
+    renderModelButton();
   }
-  modelSelect.addEventListener("change", function () {
-    var chosen = modelSelect.value;
+  function renderModelButton() {
+    modelBtn.innerHTML = "";
+    var label = document.createElement("span"); label.textContent = modelCurrent || "Model";
+    modelBtn.appendChild(label); modelBtn.insertAdjacentHTML("beforeend", CHEVRON);
+  }
+  function modelTag(name) {
+    if (name === modelDefaults.azure_deployment) return "Fast \u00B7 default";
+    if (name === modelDefaults.detailed_deployment) return "Detailed";
+    return "";
+  }
+  function openModelMenu() {
+    modelMenu.textContent = "";
+    var hd = document.createElement("div"); hd.className = "hd"; hd.textContent = "Model for your next messages";
+    modelMenu.appendChild(hd);
+    modelNames.forEach(function (n) {
+      var item = document.createElement("button"); item.type = "button"; item.setAttribute("role", "option");
+      item.setAttribute("aria-selected", n === modelCurrent ? "true" : "false"); item.dataset.name = n;
+      var left = document.createElement("span"), nm = document.createElement("span"); nm.textContent = n; left.appendChild(nm);
+      var tag = modelTag(n);
+      if (tag) { var tg = document.createElement("span"); tg.className = "tag"; tg.textContent = tag; left.appendChild(tg); }
+      item.appendChild(left); item.insertAdjacentHTML("beforeend", CHECK);
+      item.addEventListener("click", function () { chooseModel(n); });
+      modelMenu.appendChild(item);
+    });
+    if (!modelMenu.isConnected) document.body.appendChild(modelMenu);
+    modelMenu.hidden = false; modelBtn.setAttribute("aria-expanded", "true");
+    var r = modelBtn.getBoundingClientRect();
+    modelMenu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - modelMenu.offsetWidth - 8)) + "px";
+    modelMenu.style.bottom = (window.innerHeight - r.top + 8) + "px";
+    modelActive = modelNames.indexOf(modelCurrent); markModelActive();
+  }
+  function closeModelMenu() { modelMenu.hidden = true; modelBtn.setAttribute("aria-expanded", "false"); }
+  function markModelActive() {
+    Array.prototype.forEach.call(modelMenu.querySelectorAll("button"), function (b, i) { b.classList.toggle("act", i === modelActive); });
+  }
+  function chooseModel(chosen) {
+    closeModelMenu(); modelBtn.focus();
+    if (chosen === modelCurrent) return;
+    var before = modelCurrent;
+    modelCurrent = chosen; renderModelButton();
     fetch("/jira/api/model", {
       method: "POST", credentials: "same-origin",
       headers: { "Content-Type": "application/json" }, body: JSON.stringify({ deployment: chosen })
     }).then(function (r) { return r.json().then(function (d) { return r.ok ? d : Promise.reject(d.detail || "Error"); }); })
       .then(function (d) {
-        modelCurrent = d.effective_deployment || chosen;
+        modelCurrent = d.effective_deployment || chosen; renderModelButton();
         showToast("Model: " + modelCurrent + (d.saved === false ? " (this session only)" : ""), 3000);
       })
-      .catch(function (e) { modelSelect.value = modelCurrent; showToast(String(e), 6000); });
-  });
+      .catch(function (e) { modelCurrent = before; renderModelButton(); showToast(String(e), 6000); });
+  }
+  modelBtn.addEventListener("click", function () { if (modelMenu.hidden) openModelMenu(); else closeModelMenu(); });
+  document.addEventListener("click", function (e) {
+    if (!modelMenu.hidden && !modelMenu.contains(e.target) && !modelBtn.contains(e.target)) closeModelMenu();
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (modelMenu.hidden) { if (e.target === modelBtn && e.key === "ArrowUp") { e.preventDefault(); openModelMenu(); } return; }
+    if (e.key === "Escape") { e.stopPropagation(); closeModelMenu(); modelBtn.focus(); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); e.stopPropagation();
+      modelActive = (modelActive + (e.key === "ArrowDown" ? 1 : -1) + modelNames.length) % modelNames.length; markModelActive();
+    } else if (e.key === "Enter" && modelActive >= 0) { e.preventDefault(); e.stopPropagation(); chooseModel(modelNames[modelActive]); }
+  }, true);
+  window.addEventListener("resize", closeModelMenu);
 
   var uploadsInFlight = 0;
   var attachments = {};   // Chat-ID -> [{name, reference, file, url}]; die Referenz wird erst beim Senden angehängt
@@ -488,7 +593,7 @@
     if (!tools || tools === send || tools.tagName !== "DIV") {
       if (attachBtn.nextSibling !== send) send.parentNode.insertBefore(attachBtn, send);
     } else if (attachBtn.parentNode !== tools) tools.appendChild(attachBtn);
-    if (modelSelect.previousSibling !== attachBtn) attachBtn.parentNode.insertBefore(modelSelect, attachBtn.nextSibling);
+    if (modelBtn.previousSibling !== attachBtn) attachBtn.parentNode.insertBefore(modelBtn, attachBtn.nextSibling);
   }
 
   /* ---------- Skills: Vorschläge beim Tippen von "/" ---------- */

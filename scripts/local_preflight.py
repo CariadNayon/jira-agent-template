@@ -8,12 +8,13 @@ from __future__ import annotations
 import getpass
 import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
 
 import yaml
 from dotenv import dotenv_values, set_key
+
+from jira_agent.keyvault import fetch_team_key
 
 FIELDS = {
     "JIRA_TOKEN": ("Jira personal access token (Jira > Profile > Personal Access Tokens)",
@@ -39,17 +40,9 @@ def key_vault_key(root: Path) -> str:
     """Team-Key per Azure CLI aus dem Key Vault holen (nur lokal, nur im Speicher). Leer bei Fehler."""
     try:
         cfg = yaml.safe_load((root / "jira_agent" / "config.yaml").read_text(encoding="utf-8"))
-        vault = cfg["llm"]["key_vault"]
-        az = shutil.which("az")
-        if not az:
-            return ""
-        result = subprocess.run(
-            [az, "keyvault", "secret", "show", "--vault-name", vault["name"], "--name", vault["secret"],
-             "--query", "value", "-o", "tsv"],
-            capture_output=True, text=True, timeout=30, shell=False)
+        return fetch_team_key(cfg["llm"]["key_vault"])
     except Exception:
         return ""
-    return result.stdout.strip() if result.returncode == 0 else ""
 
 
 def ensure_value(env_file: Path, name: str, interactive: bool, root: Path | None = None) -> bool:
