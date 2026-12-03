@@ -57,11 +57,16 @@ def _azure_model(api_key: str, endpoint: str, api_version: str, deployment: str,
     return model
 
 
+class SetupError(RuntimeError):
+    """Fehlende Einrichtung (z. B. Key): wird dem Nutzer gezeigt, ohne Traceback im Log."""
+
+
 def central_key(cfg: dict) -> str:
     """Team-Key aus der Umgebung: lokal aus .env, auf Databricks aus der App-Ressource "secret"."""
     key = (os.environ.get("AZURE_OPENAI_KEY") or "").strip()
     if not key:
-        raise RuntimeError("No Azure OpenAI key: set AZURE_OPENAI_KEY in .env or use 'Set AI key'.")
+        raise SetupError("No Azure OpenAI key. Add AZURE_OPENAI_KEY to .env and restart the app, "
+                         "or use 'Set AI key' in the settings.")
     return key
 
 @provider("azure_central", "Azure OpenAI (team key)")

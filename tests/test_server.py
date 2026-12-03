@@ -8,6 +8,7 @@ from fastapi.testclient import TestClient
 
 import agent_server.chat_api as chat_api
 import agent_server.start_server as server
+from jira_agent.llm import central_key
 from jira_agent.state import logout, user_state
 
 
@@ -97,14 +98,30 @@ def test_unknown_chat_uses_text_history_from_the_browser(local, monkeypatch):
 def test_chat_errors_are_shown_without_crashing_the_stream(local, monkeypatch):
     @asynccontextmanager
     async def failing(headers, messages, conversation_id):
-        raise RuntimeError("No Azure OpenAI key: set AZURE_OPENAI_KEY in .env")
+        raise RuntimeError("Model busy")
         yield
     monkeypatch.setattr(chat_api, "prepared_run", failing)
     with TestClient(server.create_app(), base_url="http://127.0.0.1:8000") as c:
         r = c.post("/api/chat", json={"id": "chat-3", "message": message("hi")})
     errors = [f for f in frames(r) if f["type"] == "data-error"]
-    assert "AZURE_OPENAI_KEY" in errors[0]["data"] and "not restarted" in errors[0]["data"]
+    assert "Model busy" in errors[0]["data"] and "not restarted" in errors[0]["data"]
     assert frames(r)[-1]["type"] == "finish"
+
+
+def test_missing_key_is_a_short_message_without_traceback(local, monkeypatch, caplog):
+    monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
+
+    @asynccontextmanager
+    async def failing(headers, messages, conversation_id):
+        central_key({})
+        yield
+    monkeypatch.setattr(chat_api, "prepared_run", failing)
+    with TestClient(server.create_app(), base_url="http://127.0.0.1:8000") as c:
+        r = c.post("/api/chat", json={"id": "chat-4", "message": message("hi")})
+    errors = [f for f in frames(r) if f["type"] == "data-error"]
+    assert "AZURE_OPENAI_KEY" in errors[0]["data"] and "not restarted" not in errors[0]["data"]
+    assert frames(r)[-1]["type"] == "finish"
+    assert not any(rec.exc_info for rec in caplog.records)
 
 
 def test_chats_are_separated_per_databricks_user(monkeypatch):

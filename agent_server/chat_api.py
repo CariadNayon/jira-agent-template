@@ -20,6 +20,7 @@ from openai import APIError
 from agent_server.execution import prepared_run
 from agent_server.history import normalize_history_items, public_output_item
 from jira_agent import CFG, platform
+from jira_agent.llm import SetupError
 from jira_agent.model_input import make_run_config
 from jira_agent.state import user_state
 
@@ -211,6 +212,9 @@ async def chat(request: Request):
                 if run is not None:
                     run.cancel()
                 raise
+            except SetupError as exc:
+                _log.warning("Chat request failed: %s", exc)
+                yield _frame({"type": "data-error", "data": str(exc)})
             except Exception as exc:
                 _log.exception("Chat request failed")
                 if run is not None:
