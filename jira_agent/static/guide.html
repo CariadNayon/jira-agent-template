@@ -158,7 +158,7 @@ td,th{padding:8px 5px}
 </button>
 <figcaption>1 · Name → 2 · Permissions → 3 · Create API Token · Click to enlarge</figcaption>
 </figure></li>
-<li><h3>Connect</h3><p>Copy the token, paste it into <b>Connect Jira</b> at the top of the app and click <b>Connect</b>. <span class="info" data-tip="Jira shows the token only once. Never paste it into the chat, screenshots or code. Alternative: Settings → Connections.">i</span></p>
+<li><h3>Connect</h3><p>Copy the token, click the yellow <b>Connect Jira</b> button at the top of the app, paste it and click <b>Connect</b>. <span class="info" data-tip="Jira shows the token only once. Never paste it into the chat, screenshots or code. Alternative: Settings → Connections.">i</span></p>
 <p class="hint">Tick <b>Remember for my account</b> to skip this after a restart. <span class="info" data-tip="The token is stored encrypted in your personal workspace folder for up to 30 days. If the box is disabled, the admin setup is missing: see App infrastructure.">i</span></p></li>
 <li><h3>Ask your first question</h3><div class="prompt"><pre>Show my open Jira issues.</pre><button class="btn" type="button" data-copy>Copy</button></div><p class="result">The agent lists your issues. It never changes anything without your approval.</p></li>
 </ol>
@@ -166,7 +166,7 @@ td,th{padding:8px 5px}
 </section>
 <section class="part" id="ai-development">
 <p class="eyebrow">BUILD</p><h2>Develop your own agent</h2>
-<p class="lead">Change the agent on your PC with Copilot, then publish it as your own Databricks app. The shared app stays untouched.</p>
+<p class="lead">Say in plain words what the agent should do. Copilot builds it, you try it in your browser. No coding needed.</p>
 <ol class="steps">
 <li id="ai-install"><h3>Install the tools</h3><p>You need <b>Git</b>, <b>VS Code</b> with GitHub Copilot, and <b>uv</b>. <span class="info" data-tip="Git and VS Code: install them from Baramundi Kiosk if missing. uv installs Python and everything else by itself. Open a new terminal after installing.">i</span></p>
 <div class="prompt"><pre>winget install astral-sh.uv</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
@@ -175,22 +175,22 @@ td,th{padding:8px 5px}
 cd jira-agent-template
 code .</pre><button class="btn" type="button" data-copy>Copy</button></div></li>
 <li id="ai-run"><h3>Start the app on your PC</h3><p>In the VS Code terminal:</p>
-<div class="prompt"><pre>uv run start-app</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p>Then open <a href="http://127.0.0.1:8000" target="_blank" rel="noopener noreferrer">http://127.0.0.1:8000</a>. <span class="info" data-tip="The first start creates .env and asks (hidden) for your Jira token and the Azure OpenAI key (loaded automatically from Azure Key Vault if you are signed in to Azure with az login). Without a key the app shows a 'Sign in to Azure' button; if that does not work, contact nayon.lenz@cariad.technology. No Node.js and no Databricks sign-in needed. Starts in a few seconds.">i</span></p>
-<p class="result">The same chat as the live app, running on your PC. <span class="info" data-tip="Local differences: no app sign-in, settings and skills are saved in .local/, chat history is lost on restart. In Databricks everything switches automatically.">i</span></p></li>
-<li id="ai-copilot"><h3>Describe your change to Copilot</h3><p>Open Copilot Chat (agent mode) and say what the agent should be able to do: <span class="info" data-tip="Restart the local app (Ctrl+C, then start again) to see your change. Never paste tokens or keys into the chat.">i</span></p>
-<div class="prompt"><pre>Read AGENTS.md first. &lt;Describe your change&gt;. Add focused tests, run uv run pytest tests -q and show me the changed files.</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p class="hint">Name, model, rules and skills need no code: change them in <b>Settings</b>.</p></li>
+<div class="prompt"><pre>uv run start-app --reload</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<p class="result">Your browser opens the agent at <a href="http://127.0.0.1:8000" target="_blank" rel="noopener noreferrer">http://127.0.0.1:8000</a>. <span class="info" data-tip="The first start creates .env and asks (hidden) for your Jira token and the Azure OpenAI key (loaded automatically from Azure Key Vault if you are signed in to Azure with az login). Without a key the app shows a yellow 'Sign in to Azure' button; if that does not work, contact nayon.lenz@cariad.technology. --reload restarts the app by itself after every change, so you only reload the browser tab. No Node.js and no Databricks sign-in needed.">i</span></p></li>
+<li id="ai-copilot"><h3>Tell Copilot what you want</h3><p>Open Copilot Chat (agent mode), paste this and replace the text in brackets: <span class="info" data-tip="Copilot reads the project rules in AGENTS.md and builds the change including tests. Never paste tokens or keys into the chat. Name, model, rules and skills need no code: change them in Settings.">i</span></p>
+<div class="prompt"><pre>Read AGENTS.md first. &lt;Describe what the agent should be able to do&gt;. Run the tests and explain in simple words what you changed.</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<details><summary>Example wishes</summary>
+<div class="prompt"><pre>Add a tool that lists all my issues without an update for 14 days.</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<div class="prompt"><pre>Add a tool that exports all open issues of a project to Excel.</pre><button class="btn" type="button" data-copy>Copy</button></div>
+</details>
+<p class="result">Copilot changes the files and the app restarts. Reload the browser tab and try it. <span class="info" data-tip="Not what you wanted? Tell Copilot what you see. To go back, say: Undo all my changes.">i</span></p></li>
 <li id="ai-deploy"><h3>Publish your own app</h3>
 <div class="prompt"><pre>uv run deploy</pre><button class="btn" type="button" data-copy>Copy</button></div>
 <p>Creates or updates your app <code>agent-jira-&lt;yourname&gt;</code> in Databricks. <span class="info" data-tip="The shared app can never be overwritten this way. Add --with-local-skills to take your local skills along. Your account needs read access to the team AI secret; ask the template owner if the deploy reports missing rights.">i</span></p>
 <p class="result">Open the printed link and connect Jira as in <a href="#start">Get started</a>. Share it under <b>Apps → your app → Permissions</b>. <span class="info" data-tip="The version badge next to the agent name shows which build is running. Mark your test builds with a personal suffix in pyproject.toml, e.g. version = &quot;0.12.0+alex.1&quot;.">i</span></p></li>
 <li id="ai-save"><h3>Save your work in GitHub <small class="hint">(optional)</small></h3>
-<div class="prompt"><pre>git switch -c &lt;yourname&gt;-agent
-git add -A
-git commit -m "Describe your change"
-git push origin &lt;yourname&gt;-agent</pre><button class="btn" type="button" data-copy>Copy</button></div>
-<p class="hint">Never push to <code>main</code>. <span class="info" data-tip="main is the shared template. To bring your change into the shared app, open a pull request on GitHub. .env and .local/ are never committed.">i</span></p></li>
+<div class="prompt"><pre>Save my changes in a new branch named &lt;yourname&gt;-agent and push it to GitHub. Never push to main.</pre><button class="btn" type="button" data-copy>Copy</button></div>
+<p class="hint">Never push to <code>main</code>. <span class="info" data-tip="main is the shared template. To bring your change into the shared app, open a pull request on GitHub. .env and .local/ are never committed.">i</span> Stuck? Write to nayon.lenz@cariad.technology.</p></li>
 </ol>
 </section>
 <section class="part" id="skills-guide">

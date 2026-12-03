@@ -2,7 +2,8 @@
 
     uv run start-app            # lokal: http://127.0.0.1:8000 (Databricks wird automatisch erkannt)
     uv run start-app --port 8001
-    uv run start-app --reload   # bei Code-Änderungen neu starten
+    uv run start-app --reload   # bei Code-Änderungen neu starten (zum Weiterentwickeln empfohlen)
+    uv run start-app --no-browser
 
 Lokal prüft der Start vorher .env, JIRA_TOKEN und AZURE_OPENAI_KEY (fehlende Werte werden verdeckt abgefragt).
 """
@@ -13,6 +14,9 @@ import contextlib
 import os
 import socket
 import sys
+import threading
+import time
+import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -24,6 +28,19 @@ def port_free(port: int) -> bool:
         return s.connect_ex(("127.0.0.1", port)) != 0
 
 
+def open_browser_when_ready(port: int, timeout: float = 90) -> None:
+    """Öffnet die App im Browser, sobald der Server antwortet (im Hintergrund)."""
+    def wait_and_open() -> None:
+        deadline = time.monotonic() + timeout
+        while time.monotonic() < deadline:
+            if not port_free(port):
+                with contextlib.suppress(Exception):
+                    webbrowser.open(f"http://127.0.0.1:{port}")
+                return
+            time.sleep(0.5)
+    threading.Thread(target=wait_and_open, daemon=True).start()
+
+
 def main(argv: list[str] | None = None) -> None:
     for stream in (sys.stdout, sys.stderr):      # alte Windows-Codepages
         with contextlib.suppress(AttributeError, ValueError):
@@ -33,6 +50,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--local", action="store_true", help=argparse.SUPPRESS)   # früher nötig, jetzt automatisch
     parser.add_argument("--port", type=int)
     parser.add_argument("--reload", action="store_true", help="bei Code-Änderungen neu starten")
+    parser.add_argument("--no-browser", action="store_true", help="Browser nicht automatisch öffnen")
     parser.add_argument("--workers", default="1", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
 
@@ -54,6 +72,8 @@ def main(argv: list[str] | None = None) -> None:
     if not port_free(port):
         sys.exit(f"Port {port} ist belegt – läuft die App schon? Sonst: uv run start-app --port {port + 1}")
     print(f"\nJira-Agent: http://127.0.0.1:{port}  (beenden mit Strg+C)\n", flush=True)
+    if not args.no_browser:
+        open_browser_when_ready(port)
     serve(server_args)
 
 
