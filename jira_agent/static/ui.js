@@ -33,10 +33,9 @@
     '.jira-hdr-btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:8px;cursor:pointer;' +
       'border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:13px}',
     '.jira-hdr-btn:hover{background:rgba(128,128,128,.12)}',
-    '#jira-auto-btn{order:0}#jira-guide-btn{order:1}#jira-log-btn{order:2}#jira-gear{order:3;padding:0 8px}',
-    '.jira-hdr-btn.on{background:#fff3cd;border-color:#d9b45a}',
+    '#jira-guide-btn{order:1}#jira-log-btn{order:2}#jira-gear{order:3;padding:0 8px}',
     '.jira-fixed{position:fixed;top:10px;z-index:2147483000;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}',
-    '#jira-gear.jira-fixed{right:14px}#jira-guide-btn.jira-fixed{right:60px}#jira-auto-btn.jira-fixed{right:150px}#jira-log-btn.jira-fixed{right:300px}',
+    '#jira-gear.jira-fixed{right:14px}#jira-guide-btn.jira-fixed{right:60px}#jira-log-btn.jira-fixed{right:150px}',
     '#jira-overlay{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center}',
     '#jira-panel{width:min(820px,94vw);height:min(680px,90vh);background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}',
     '#jira-panel iframe{border:0;width:100%;height:100%}',
@@ -78,6 +77,10 @@
     '#jira-attach:hover{opacity:1;background:rgba(128,128,128,.15)}',
     '#jira-model{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:999px;' +
       'background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;opacity:.8;white-space:nowrap}',
+    '#jira-auto-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:999px;' +
+      'background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;opacity:.8;white-space:nowrap}',
+    '#jira-auto-btn:hover{opacity:1;background:rgba(128,128,128,.15)}',
+    '#jira-auto-btn.on{opacity:1;background:#fff3cd;color:#5c4400}',
     '#jira-model[hidden]{display:none}',
     '#jira-model:hover,#jira-model[aria-expanded="true"]{opacity:1;background:rgba(128,128,128,.15)}',
     '#jira-model svg{transition:transform .15s}',
@@ -157,8 +160,13 @@
     function () { openPanel("/jira/guide"); });
   var gearBtn = makeButton("jira-gear", GEAR_SVG, "Settings (name, Jira, model, rules, skills)",
     function () { openPanel("/jira/settings"); });
-  var autoBtn = makeButton("jira-auto-btn", "<span>Auto-approve: off</span>",
-    "Approve the agent's proposed Jira changes automatically (limited, off by default)", function () {});
+  var BOLT_SVG =
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>';
+  var autoBtn = document.createElement("button");
+  autoBtn.id = "jira-auto-btn"; autoBtn.type = "button"; autoBtn.innerHTML = BOLT_SVG + "<span>Auto-approve</span>";
+  autoBtn.title = "Approve the agent's proposed Jira changes automatically (limited, off by default)";
+  autoBtn.setAttribute("aria-label", "Auto-approve"); autoBtn.setAttribute("aria-pressed", "false");
   var DL_SVG =
     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
@@ -205,13 +213,13 @@
     var header = document.querySelector("header.sticky") || document.querySelector("header");
     var right = header && header.querySelector(".ml-auto");
     if (right) {
-      [autoBtn, logBtn, guideBtn, gearBtn].forEach(function (b) {
+      [logBtn, guideBtn, gearBtn].forEach(function (b) {
         b.classList.remove("jira-fixed");
         if (b.parentNode !== right) right.appendChild(b);
       });
       if (brandEl.parentNode !== header) header.insertBefore(brandEl, header.firstChild);
     } else {
-      [autoBtn, logBtn, guideBtn, gearBtn].forEach(function (b) {
+      [logBtn, guideBtn, gearBtn].forEach(function (b) {
         b.classList.add("jira-fixed");
         if (b.parentNode !== document.body) document.body.appendChild(b);
       });
@@ -619,6 +627,7 @@
       if (attachBtn.nextSibling !== send) send.parentNode.insertBefore(attachBtn, send);
     } else if (attachBtn.parentNode !== tools) tools.appendChild(attachBtn);
     if (modelBtn.previousSibling !== attachBtn) attachBtn.parentNode.insertBefore(modelBtn, attachBtn.nextSibling);
+    if (autoBtn.previousSibling !== modelBtn) modelBtn.parentNode.insertBefore(autoBtn, modelBtn.nextSibling);
   }
 
   /* ---------- Skills: Vorschläge beim Tippen von "/" ---------- */
@@ -699,7 +708,8 @@
     autoLeft = Math.max(0, n);
     try { sessionStorage.setItem("jiraAutoApprove", String(autoLeft)); } catch (e) { /* optional */ }
     autoBtn.classList.toggle("on", autoLeft > 0);
-    autoBtn.querySelector("span").textContent = autoLeft > 0 ? "Auto-approve: " + autoLeft + " left" : "Auto-approve: off";
+    autoBtn.setAttribute("aria-pressed", autoLeft > 0 ? "true" : "false");
+    autoBtn.querySelector("span").textContent = autoLeft > 0 ? "Auto-approve \u00B7 " + autoLeft + " left" : "Auto-approve";
   }
   autoBtn.addEventListener("click", function () {
     if (autoLeft > 0) { setAuto(0); showToast("Auto-approve turned off.", 3000); return; }
