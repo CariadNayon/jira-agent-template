@@ -34,8 +34,11 @@
       'border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:13px}',
     '.jira-hdr-btn:hover{background:rgba(128,128,128,.12)}',
     '#jira-guide-btn{order:1}#jira-log-btn{order:2}#jira-gear{order:3;padding:0 8px}',
+    '.jira-hdr-btn[hidden]{display:none}',
+    '.jira-hdr-btn.jira-warn{order:0;background:#fff3cd;border-color:#d9b45a;color:#4a3800}',
+    '.jira-hdr-btn.jira-warn:hover{background:#ffe9a8}',
     '.jira-fixed{position:fixed;top:10px;z-index:2147483000;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}',
-    '#jira-gear.jira-fixed{right:14px}#jira-guide-btn.jira-fixed{right:60px}#jira-log-btn.jira-fixed{right:150px}',
+    '#jira-gear.jira-fixed{right:14px}#jira-guide-btn.jira-fixed{right:60px}#jira-log-btn.jira-fixed{right:150px}#jira-azure-pill.jira-fixed{right:300px}#jira-jira-pill.jira-fixed{right:450px}',
     '#jira-overlay{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center}',
     '#jira-panel{width:min(820px,94vw);height:min(680px,90vh);background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}',
     '#jira-panel iframe{border:0;width:100%;height:100%}',
@@ -49,9 +52,6 @@
       'display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;font-size:13px;' +
       'background:#fff8e1;color:#4a3800;border:1px solid #f0c36d;box-shadow:0 2px 8px rgba(0,0,0,.12)}',
     '#jira-banner{top:var(--jira-top,64px)}',
-    /* Im Seitenfluss über dem Chat: der Chat rutscht nach unten statt verdeckt zu werden */
-    '#jira-notices.jira-inflow{flex:none}',
-    '#jira-notices.jira-inflow > div{position:relative;top:auto;left:auto;transform:none;width:min(720px,calc(100% - 16px));margin:8px auto 0}',
     '#jira-banner.ok,#jira-azure.ok{background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7}',
     '#jira-azure b{margin-right:4px}',
     '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
@@ -200,6 +200,10 @@
       showToast(x.fallback && chatId ? "Downloaded the log of your most recent chat." : "Chat log downloaded.", 4000);
     }).catch(function (e) { showToast(e.message || "Could not download the log.", 7000); });
   }
+  /* Fehlt Azure oder Jira, zeigt der Kopf einen kleinen Knopf; das Banner öffnet sich nur auf Klick und verdeckt nichts ungefragt. */
+  var azPill = makeButton("jira-azure-pill", "<span>Sign in to Azure</span>", "The team AI key is missing: sign in to Azure", function () {});
+  var jiraPill = makeButton("jira-jira-pill", "<span>Connect Jira</span>", "Jira is not connected: enter your token", function () {});
+  [azPill, jiraPill].forEach(function (b) { b.classList.add("jira-warn"); b.hidden = true; });
   var titleEl = document.createElement("span");
   titleEl.id = "jira-agent-title";
   var versionEl = document.createElement("span");
@@ -213,17 +217,16 @@
   function ensureLayout() {
     if (!document.body) return;
     if (!overlay.isConnected) document.body.appendChild(overlay);
-    mountNotices();
     var header = document.querySelector("header.sticky") || document.querySelector("header");
     var right = header && header.querySelector(".ml-auto");
     if (right) {
-      [logBtn, guideBtn, gearBtn].forEach(function (b) {
+      [azPill, jiraPill, logBtn, guideBtn, gearBtn].forEach(function (b) {
         b.classList.remove("jira-fixed");
         if (b.parentNode !== right) right.appendChild(b);
       });
       if (brandEl.parentNode !== header) header.insertBefore(brandEl, header.firstChild);
     } else {
-      [logBtn, guideBtn, gearBtn].forEach(function (b) {
+      [azPill, jiraPill, logBtn, guideBtn, gearBtn].forEach(function (b) {
         b.classList.add("jira-fixed");
         if (b.parentNode !== document.body) document.body.appendChild(b);
       });
@@ -239,21 +242,6 @@
     if (document.title !== agentName) document.title = agentName;
   }
 
-  /* Banner-Container ganz oben im Chat-Bereich; ohne bekannte Struktur bleiben die Banner oben fixiert. */
-  var notices = document.createElement("div");
-  notices.id = "jira-notices";
-  function mountNotices() {
-    if (!document.body) return;
-    var main = document.querySelector("main");
-    var inflow = !!main;
-    if (inflow) {
-      if (notices.parentNode !== main || main.firstChild !== notices) main.insertBefore(notices, main.firstChild);
-    } else if (notices.parentNode !== document.body) document.body.appendChild(notices);
-    notices.classList.toggle("jira-inflow", inflow);
-    if (azBanner && azBanner.parentNode !== notices) notices.insertBefore(azBanner, notices.firstChild);
-    if (banner && banner.parentNode !== notices) notices.appendChild(banner);
-  }
-
   function loadMe() {
     fetch("/jira/api/me", { credentials: "same-origin" })
       .then(function (r) { if (!r.ok) throw new Error("Status unavailable"); return r.json(); })
@@ -263,8 +251,8 @@
         if (d.app_version) appVersion = String(d.app_version);
         ensureLayout();
         updateModelPicker(d);
-        if (d.azure_key_ready) { azDismissed = false; try { sessionStorage.removeItem("jira-azure-dismissed"); } catch (e) {} }
-        if (d.has_jira_token) { bannerDismissed = false; try { sessionStorage.removeItem("jira-banner-dismissed"); } catch (e) {} }
+        if (d.azure_key_ready) azOpen = false;
+        if (d.has_jira_token) bannerOpen = false;
         showAzure(!!d.azure_login_available && !d.azure_key_ready);
         bannerRemember.disabled = !d.remember_jira_available;
         bannerRemember.checked = !!d.has_saved_jira_token;
@@ -308,28 +296,28 @@
     '<button type="button" data-az>Sign in to Azure</button>' +
     '<button type="button" data-x aria-label="Dismiss" title="Dismiss">\u00D7</button><div class="msg"></div>';
   var azBtn = azBanner.querySelector("[data-az]"), azMsg = azBanner.querySelector(".msg");
-  var azDismissed = false;
-  try { azDismissed = sessionStorage.getItem("jira-azure-dismissed") === "1"; } catch (e) {}
-  azBanner.querySelector("[data-x]").addEventListener("click", function () {
-    azDismissed = true;
-    try { sessionStorage.setItem("jira-azure-dismissed", "1"); } catch (e) {}
-    showAzure(false);
+  var azWanted = false, azOpen = false;
+  azBanner.querySelector("[data-x]").addEventListener("click", function () { azOpen = false; showAzure(azWanted); });
+  azPill.addEventListener("click", function () {
+    azOpen = !azOpen;
+    if (azOpen) { bannerOpen = false; showBanner(bannerWanted); }
+    showAzure(azWanted);
   });
   function showAzure(show) {
-    if (azDismissed && !azBanner.classList.contains("ok")) show = false;
+    azWanted = show; azPill.hidden = !show;
     var done = azBanner.classList.contains("ok");
-    mountNotices();
-    if (show) azBanner.style.display = "flex"; else if (!done) azBanner.style.display = "none";
+    if (!azBanner.isConnected && document.body) document.body.appendChild(azBanner);
+    if (show && azOpen) azBanner.style.display = "flex"; else if (!done) azBanner.style.display = "none";
     var shown = azBanner.style.display === "flex";
     document.documentElement.style.setProperty("--jira-top", (64 + (shown ? azBanner.offsetHeight + 8 : 0)) + "px");
   }
   // Der Key kann auch außerhalb der Seite auftauchen (Neustart, Terminal): Status erneut prüfen.
-  setInterval(function () { if (azBanner.style.display === "flex" && !azBtn.disabled) loadMe(); }, 5000);
+  setInterval(function () { if (azWanted && !azBtn.disabled) loadMe(); }, 5000);
   document.addEventListener("visibilitychange", function () { if (!document.hidden) loadMe(); });
   azBtn.addEventListener("click", function () {
     azBtn.disabled = true;
     azMsg.textContent = "The Azure sign-in opens in your browser. Finish it there (up to 3 minutes) \u2026";
-    showAzure(true);
+    azOpen = true; showAzure(true);
     fetch("/jira/api/azure-login", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: "{}" })
       .then(function (r) { return r.json().then(function (d) { return { ok: r.ok, d: d }; }); })
       .then(function (res) {
@@ -337,7 +325,7 @@
         azBanner.classList.add("ok"); azBanner.querySelector("b").textContent = "Azure connected";
         azMsg.textContent = "Team key loaded.";
         setTimeout(function () {
-          azBanner.classList.remove("ok"); azBanner.querySelector("b").textContent = "Azure:"; azMsg.textContent = ""; showAzure(false);
+          azBanner.classList.remove("ok"); azBanner.querySelector("b").textContent = "Azure:"; azMsg.textContent = ""; azOpen = false; showAzure(false);
         }, 3500);
         loadMe();
       })
@@ -363,18 +351,18 @@
   var bannerRememberHelp = banner.querySelector(".remember-help");
   var bannerRememberReason = banner.querySelector("[data-remember-reason]");
   var bannerMsg = banner.querySelector(".msg");
-  var bannerWanted = false, bannerDismissed = false;
-  try { bannerDismissed = sessionStorage.getItem("jira-banner-dismissed") === "1"; } catch (e) {}
-  banner.querySelector("[data-x]").addEventListener("click", function () {
-    bannerDismissed = true;
-    try { sessionStorage.setItem("jira-banner-dismissed", "1"); } catch (e) {}
-    showBanner(false);
+  var bannerWanted = false, bannerOpen = false;
+  banner.querySelector("[data-x]").addEventListener("click", function () { bannerOpen = false; showBanner(bannerWanted); });
+  jiraPill.addEventListener("click", function () {
+    bannerOpen = !bannerOpen;
+    if (bannerOpen) { azOpen = false; showAzure(azWanted); }
+    showBanner(bannerWanted);
+    if (bannerOpen) bannerInput.focus();
   });
   function showBanner(show) {
-    if (bannerDismissed && !banner.classList.contains("ok")) show = false;
-    bannerWanted = show;
-    mountNotices();
-    if (show) { banner.className = ""; banner.querySelector("b").textContent = "Connect Jira:"; banner.style.display = "flex"; }
+    bannerWanted = show; jiraPill.hidden = !show;
+    if (!banner.isConnected && document.body) document.body.appendChild(banner);
+    if (show && bannerOpen) { banner.className = ""; banner.querySelector("b").textContent = "Connect Jira:"; banner.style.display = "flex"; }
     else if (!banner.classList.contains("ok")) banner.style.display = "none";
   }
   /* Ohne Seitenwechsel erkennen Browser das Absenden oft nicht; deshalb das Speichern im Passwortmanager (mit Rückfrage des Browsers) ausdrücklich anbieten. */
