@@ -14,6 +14,9 @@
   var appVersion = String(window.__jiraAppVersion || "");
 
   /* ---------- Stil ---------- */
+  var themeLink = document.createElement("link");
+  themeLink.rel = "stylesheet"; themeLink.href = "/jira/static/theme.css";
+  document.head.appendChild(themeLink);
   var style = document.createElement("style");
   style.textContent = [
     /* Seitenleiste (Desktop inkl. Platzhalter, mobil als Sheet) und mobiler Toggle ausblenden */
@@ -33,28 +36,28 @@
     '.jira-hdr-btn{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 10px;border-radius:8px;cursor:pointer;' +
       'border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font-size:13px}',
     '.jira-hdr-btn:hover{background:rgba(128,128,128,.12)}',
-    '#jira-guide-btn{order:1}#jira-log-btn{order:2}#jira-gear{order:3;padding:0 8px}',
+    '#jira-guide-btn{order:1}#jira-log-btn{order:2}#jira-gear{order:3;padding:0 8px}#jira-theme-btn{order:4;padding:0 8px}',
     '.jira-hdr-btn[hidden]{display:none}',
-    '.jira-hdr-btn.jira-warn{order:0;background:#fff3cd;border-color:#d9b45a;color:#4a3800}',
-    '.jira-hdr-btn.jira-warn:hover{background:#ffe9a8}',
-    '.jira-fixed{position:fixed;top:10px;z-index:2147483000;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.15)}',
-    '#jira-gear.jira-fixed{right:14px}#jira-guide-btn.jira-fixed{right:60px}#jira-log-btn.jira-fixed{right:150px}#jira-azure-pill.jira-fixed{right:300px}#jira-jira-pill.jira-fixed{right:450px}',
-    '#jira-overlay{position:fixed;inset:0;z-index:2147483001;background:rgba(0,0,0,.35);display:none;align-items:center;justify-content:center}',
-    '#jira-panel{width:min(820px,94vw);height:min(680px,90vh);background:#fff;border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}',
-    '#jira-panel iframe{border:0;width:100%;height:100%}',
+    '.jira-hdr-btn.jira-warn{order:0;background:var(--background-warning);border-color:var(--border-warning);color:var(--foreground-warning)}',
+    '.jira-hdr-btn.jira-warn:hover{background:var(--border-warning)}',
+    '.jira-fixed{position:fixed;top:10px;z-index:2147483000;background:var(--background);box-shadow:0 1px 4px rgba(0,0,0,.15)}',
+    '#jira-theme-btn.jira-fixed{right:14px}#jira-gear.jira-fixed{right:60px}#jira-guide-btn.jira-fixed{right:106px}#jira-log-btn.jira-fixed{right:196px}#jira-azure-pill.jira-fixed{right:346px}#jira-jira-pill.jira-fixed{right:496px}',
+    '#jira-overlay{position:fixed;inset:0;z-index:2147483001;    background:var(--overlay);display:none;align-items:center;justify-content:center}',
+        '#jira-panel{width:min(820px,94vw);height:min(680px,90vh);background:var(--background);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}',
+        '#jira-panel iframe{border:0;width:100%;height:100%}',
     '.jira-confirm-row{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}',
-    '.jira-confirm{margin:0;padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font-size:13px}',
-    '.jira-confirm:hover{background:#174fb0}',
+        '.jira-confirm{margin:0;padding:6px 12px;border-radius:6px;border:0;background:var(--primary);color:var(--primary-foreground);cursor:pointer;font-size:13px}',
+        '.jira-confirm:hover{background:var(--primary-hover)}',
     '.jira-confirm.jira-decline{background:transparent;color:inherit;border:1px solid rgba(128,128,128,.5)}',
     '.jira-confirm.jira-decline:hover{background:rgba(128,128,128,.15)}',
     /* Jira-Banner */
     '#jira-banner,#jira-azure{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:60;width:min(720px,92vw);box-sizing:border-box;' +
       'display:none;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 12px;border-radius:10px;font-size:13px;' +
-      'background:#fff8e1;color:#4a3800;border:1px solid #f0c36d;box-shadow:0 2px 8px rgba(0,0,0,.12)}',
+      'background:var(--background-warning);color:var(--foreground-warning);border:1px solid var(--border-warning);box-shadow:0 2px 8px rgba(0,0,0,.12)}',
     '#jira-banner{top:var(--jira-top,64px)}',
-    '#jira-banner.ok,#jira-azure.ok{background:#e8f5e9;color:#1b5e20;border-color:#a5d6a7}',
+    '#jira-banner.ok,#jira-azure.ok{background:var(--background-success);color:var(--foreground-success);border-color:var(--border-success)}',
     '#jira-azure b{margin-right:4px}',
-    '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
+    '#jira-azure button{padding:6px 12px;border-radius:6px;border:0;background:var(--primary);color:var(--primary-foreground);cursor:pointer;font:inherit}',
     '#jira-azure button:disabled{opacity:.6;cursor:default}',
     '#jira-banner,#jira-azure{padding-right:36px}',
     '#jira-azure button[data-x],#jira-banner button[data-x]{position:absolute;top:8px;right:8px;margin:0;padding:0 6px;background:transparent;color:inherit;font-size:20px;line-height:1;opacity:.6}',
@@ -65,13 +68,13 @@
     '#jira-banner b{margin-right:4px}',
     '#jira-banner form{display:contents}',
     '#jira-banner input.jira-user{position:absolute;width:1px;height:1px;min-width:0;padding:0;border:0;opacity:0;overflow:hidden}',
-    '#jira-banner input{flex:1;min-width:200px;padding:6px 8px;border:1px solid #d9b45a;border-radius:6px;font:inherit;background:#fff;color:#222}',
+    '#jira-banner input{flex:1;min-width:200px;padding:6px 8px;border:1px solid var(--border-warning);border-radius:6px;font:inherit;background:var(--background);color:var(--foreground)}',
     '#jira-banner input[type="checkbox"]{flex:none;min-width:0;width:auto;margin-right:4px;padding:0}',
     '#jira-banner label{font-size:12px;display:flex;align-items:center}',
     '#jira-banner .remember-help{width:100%;font-size:12px}',
     '#jira-banner .remember-help[hidden]{display:none}',
     '#jira-banner.ok input,#jira-banner.ok button,#jira-banner.ok a,#jira-banner.ok label,#jira-banner.ok>span{display:none}',
-    '#jira-banner button{padding:6px 12px;border-radius:6px;border:0;background:#1b5fd1;color:#fff;cursor:pointer;font:inherit}',
+    '#jira-banner button{padding:6px 12px;border-radius:6px;border:0;background:var(--primary);color:var(--primary-foreground);cursor:pointer;font:inherit}',
     '#jira-banner a{color:inherit;text-decoration:underline;cursor:pointer}',
     '#jira-banner .msg{width:100%;font-size:12px}',
     /* Upload */
@@ -83,7 +86,7 @@
     '#jira-auto-btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border:0;border-radius:999px;' +
       'background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer;opacity:.8;white-space:nowrap}',
     '#jira-auto-btn:hover{opacity:1;background:rgba(128,128,128,.15)}',
-    '#jira-auto-btn.on{opacity:1;background:#fff3cd;color:#5c4400}',
+    '#jira-auto-btn.on{opacity:1;background:var(--background-warning);color:var(--foreground-warning)}',
     '#jira-model[hidden]{display:none}',
     '#jira-model:hover,#jira-model[aria-expanded="true"]{opacity:1;background:rgba(128,128,128,.15)}',
     '#jira-model svg{transition:transform .15s}',
@@ -100,8 +103,8 @@
     '#jira-model-menu .chk{width:14px;flex:none;opacity:0}',
     '#jira-model-menu button[aria-selected="true"] .chk{opacity:1}',
     '#jira-toast{position:fixed;bottom:110px;left:50%;transform:translateX(-50%);z-index:2147483002;padding:8px 14px;border-radius:8px;' +
-      'background:#222;color:#fff;font-size:13px;display:none;max-width:90vw}',
-    'form.jira-drop{outline:2px dashed #1b5fd1;outline-offset:4px}',
+      'background:var(--tooltip);color:var(--tooltip-foreground);font-size:13px;display:none;max-width:90vw}',
+    'form.jira-drop{outline:2px dashed var(--primary);outline-offset:4px}',
     '#jira-chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 0}',
     '#jira-chips .chip{display:flex;align-items:center;gap:8px;max-width:240px;padding:4px 6px 4px 4px;border-radius:10px;' +
       'background:rgba(128,128,128,.12);font-size:12px}',
@@ -113,11 +116,11 @@
     '#jira-chips .chip button:hover{opacity:1}',
     /* Skill-Vorschläge */
     '#jira-skills{position:fixed;z-index:2147483002;display:none;max-height:260px;overflow:auto;min-width:280px;max-width:520px;' +
-      'background:#fff;color:#222;border:1px solid #ddd;border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;padding:4px}',
+      'background:var(--popover);color:var(--popover-foreground);border:1px solid var(--border);border-radius:10px;box-shadow:0 6px 20px rgba(0,0,0,.18);font-size:13px;padding:4px}',
     '#jira-skills div{padding:6px 10px;border-radius:6px;cursor:pointer}',
-    '#jira-skills div.active,#jira-skills div:hover{background:#eef3fd}',
-    '#jira-skills small{color:#666;margin-left:6px}',
-    '#jira-skills .team{font-size:10px;color:#1b5fd1;border:1px solid #1b5fd1;border-radius:4px;padding:0 4px;margin-left:6px}',
+    '#jira-skills div.active,#jira-skills div:hover{background:var(--accent)}',
+    '#jira-skills small{color:var(--muted-foreground);margin-left:6px}',
+    '#jira-skills .team{font-size:10px;color:var(--primary);border:1px solid var(--primary);border-radius:4px;padding:0 4px;margin-left:6px}',
   ].join("\n");
   document.head.appendChild(style);
 
@@ -175,6 +178,32 @@
     '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
   var logBtn = makeButton("jira-log-btn", DL_SVG + "<span>Chat log</span>",
     "Download a log of this chat for debugging: system prompt, tool calls, results, errors and timings", function () { downloadChatLog(); });
+  /* Hell/Dunkel: die Chat-UI (next-themes) hört auf "storage"-Ereignisse zum Schlüssel "theme" und setzt die Klasse "dark",
+     speichert dabei aber nicht selbst – das tut der Schalter. */
+  var MOON_SVG =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+  var SUN_SVG =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>';
+  function isDark() { return document.documentElement.classList.contains("dark"); }
+  var themeBtn = makeButton("jira-theme-btn", MOON_SVG, "", function () {
+    var next = isDark() ? "light" : "dark";
+    try { localStorage.setItem("theme", next); } catch (e) {}
+    window.dispatchEvent(new StorageEvent("storage", { key: "theme", newValue: next }));
+    setTimeout(function () {
+      if (isDark() !== (next === "dark")) document.documentElement.classList.toggle("dark", next === "dark");   // Fallback
+      syncThemeBtn();
+    }, 50);
+  });
+  function syncThemeBtn() {
+    var label = isDark() ? "Switch to light mode" : "Switch to dark mode";
+    var icon = isDark() ? SUN_SVG : MOON_SVG;
+    if (themeBtn.innerHTML !== icon) themeBtn.innerHTML = icon;
+    themeBtn.title = label; themeBtn.setAttribute("aria-label", label);
+  }
+  syncThemeBtn();
+  new MutationObserver(syncThemeBtn).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   /* Debug-Protokoll des Chats (liegt nur im Speicher des Servers) als Datei laden. */
   function downloadChatLog() {
     var host = document.querySelector("[data-jira-chat-id]");
@@ -220,13 +249,13 @@
     var header = document.querySelector("header.sticky") || document.querySelector("header");
     var right = header && header.querySelector(".ml-auto");
     if (right) {
-      [azPill, jiraPill, logBtn, guideBtn, gearBtn].forEach(function (b) {
+      [azPill, jiraPill, logBtn, guideBtn, gearBtn, themeBtn].forEach(function (b) {
         b.classList.remove("jira-fixed");
         if (b.parentNode !== right) right.appendChild(b);
       });
       if (brandEl.parentNode !== header) header.insertBefore(brandEl, header.firstChild);
     } else {
-      [azPill, jiraPill, logBtn, guideBtn, gearBtn].forEach(function (b) {
+      [azPill, jiraPill, logBtn, guideBtn, gearBtn, themeBtn].forEach(function (b) {
         b.classList.add("jira-fixed");
         if (b.parentNode !== document.body) document.body.appendChild(b);
       });

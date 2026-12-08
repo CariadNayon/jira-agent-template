@@ -134,8 +134,10 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--workers", default="1", help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
     import uvicorn
+    # Lokal soll Strg+C nicht auf offene Browser-/Streaming-Verbindungen warten.
     uvicorn.run("agent_server.start_server:app", host=bind_host(), port=args.port, reload=args.reload,
-                workers=1, proxy_headers=platform.on_databricks())
+                workers=1, proxy_headers=platform.on_databricks(),
+                timeout_graceful_shutdown=None if platform.on_databricks() else 2)
 
 
 if __name__ == "__main__":

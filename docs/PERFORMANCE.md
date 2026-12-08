@@ -32,7 +32,7 @@ Die Regeln empfehlen für alle Abläufe die kleinste notwendige Menge an Aufrufe
 
 Bei Einführung sank der feste Anweisungstext für reine Jira-Anfragen von 5.619 auf 3.413 Zeichen (rund 39 %). Diese Zahl bezieht sich auf den festen Text, nicht auf den gesamten Request: Nutzereinstellungen, Skills, Tool-Schemata, Verlauf und Bilder kommen hinzu. Die tatsächlichen Tokens werden pro Lauf gemessen.
 
-Der Chatverlauf wird nicht still abgeschnitten oder zusammengefasst. Eine spätere Kontextverdichtung muss Dateireferenzen, laufende Bestätigungen und Tool-Aufruf-/Ergebnis-Paare erhalten.
+Ältere Chat-Runden werden verdichtet: Wird der Verlauf größer als `agent.history.compact_after_chars` (oder länger als 20 Runden), fasst das Modell alle Runden bis auf die letzten `agent.history.keep_turns` im Hintergrund zu einer strukturierten Zusammenfassung zusammen (`agent_server/compaction.py`). Die neuesten Runden bleiben wörtlich, Dateiverweise (`/jira/uploads/…`) bleiben erhalten, die Zusammenfassung gilt nie als Anweisung oder Bestätigung. Schlägt die Zusammenfassung fehl, werden nur die ältesten Runden verworfen. Ein per `/name` aufgerufener Skill bleibt nach der Verdichtung nicht automatisch aktiv.
 
 ## Engpässe nach dem Deployment messen
 

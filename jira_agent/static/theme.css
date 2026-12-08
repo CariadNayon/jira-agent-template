@@ -1,0 +1,83 @@
+/* Zentrale Theme-Farben des Jira-Agenten (Hell/Dunkel).
+   Die Namen entsprechen den Variablen der Chat-UI (--background, --primary, --border ...), damit Chat,
+   Einstellungen, Guide und ui.js gleich aussehen. Farben nur HIER ändern; die Dunkel-Klasse ".dark" setzt
+   die Chat-UI selbst bzw. /jira/static/theme.js für Einstellungen und Guide. */
+:root {
+  --background: #ffffff;
+  --foreground: #11171c;
+  --card: #ffffff;
+  --card-foreground: #11171c;
+  --popover: #ffffff;
+  --popover-foreground: #11171c;
+  --tooltip: #161616;
+  --tooltip-foreground: #ffffff;
+
+  --primary: #2272b4;
+  --primary-foreground: #ffffff;
+  --primary-hover: #0e538b;
+  --primary-soft: rgba(34, 114, 180, 0.12);
+
+  --secondary: #f6f7f9;
+  --muted: #f6f7f9;
+  --muted-foreground: #525252;
+  --accent: #f6f7f9;
+  --accent-foreground: #11171c;
+
+  --border: #e8ecf0;
+  --input: #d1dce5;
+  --ring: #2272b4;
+
+  --destructive: #c82d4c;
+  --success: #277c43;
+  --warning: #be501e;
+
+  --background-warning: #fff9eb;
+  --border-warning: #f8d4a5;
+  --foreground-warning: #4a3800;
+  --background-success: #f0faf4;
+  --border-success: #a3d9b6;
+  --foreground-success: #1b5e20;
+
+  --overlay: rgba(0, 0, 0, 0.35);
+  color-scheme: light;
+}
+
+.dark {
+  --background: #11171c;
+  --foreground: #e8ecf0;
+  --card: #1a2530;
+  --card-foreground: #e8ecf0;
+  --popover: #1a2530;
+  --popover-foreground: #e8ecf0;
+  --tooltip: #e8ecf0;
+  --tooltip-foreground: #11171c;
+
+  --primary: #2e86c1;
+  --primary-foreground: #ffffff;
+  --primary-hover: #4ba3d6;
+  --primary-soft: rgba(75, 163, 214, 0.18);
+
+  --secondary: #283035;
+  --muted: #2a3a45;
+  --muted-foreground: #bdcdd9;
+  --accent: #2a3a45;
+  --accent-foreground: #e8ecf0;
+
+  --border: #2a3a45;
+  --input: #2a3a45;
+  --ring: #4ba3d6;
+
+  --destructive: #e65677;
+  --success: #3ca45e;
+  --warning: #dc6222;
+
+  --background-warning: rgba(220, 98, 34, 0.12);
+  --border-warning: rgba(220, 98, 34, 0.4);
+  --foreground-warning: #f3c98b;
+  --background-success: rgba(60, 164, 94, 0.12);
+  --border-success: rgba(60, 164, 94, 0.4);
+  --foreground-success: #8fd6a6;
+
+  --overlay: rgba(0, 0, 0, 0.55);
+  color-scheme: dark;
+}

@@ -44,6 +44,7 @@ class UserState:
     skills: dict | None = None                         # persönliche Skills (geladen aus dem Home-Ordner)
     chat_logs: dict = field(default_factory=dict)      # Chat-ID -> Debug-Protokoll (nur Speicher, siehe chatlog.py)
     chats: OrderedDict = field(default_factory=OrderedDict)  # Chat-ID -> Verlauf für das Modell (agent_server/chat_api.py)
+    chat_summaries: dict = field(default_factory=dict)       # Chat-ID -> {"text": Zusammenfassung, "turns": entfernte Runden}
     credential_lock: threading.RLock = field(default_factory=threading.RLock)
     jira_restore_checked: bool = False
     jira_restore_retry_at: float = 0

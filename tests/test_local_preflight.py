@@ -67,3 +67,15 @@ def test_key_vault_failure_falls_back_to_prompt(tmp_path, monkeypatch, capsys):
 def test_missing_az_cli_does_not_crash(tmp_path, monkeypatch):
     monkeypatch.setattr(kv.shutil, "which", lambda _: None)
     assert pf.key_vault_key(_real_root(tmp_path)) == ""
+
+
+def test_background_key_does_not_block_start_and_stays_out_of_env_file(tmp_path, monkeypatch):
+    monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
+    monkeypatch.setenv("JIRA_TOKEN", "t")
+    monkeypatch.setattr(pf.shutil, "which", lambda _: "az.cmd")
+    started = []
+    monkeypatch.setattr(pf.threading.Thread, "start", lambda self: started.append(self.name))
+    root = _real_root(tmp_path)
+    pf.run(root, interactive=False, background_key=True)
+    assert started == ["key-vault-key"]
+    assert not (dotenv_values(root / ".env").get("AZURE_OPENAI_KEY") or "")

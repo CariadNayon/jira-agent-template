@@ -40,6 +40,9 @@ data:
 
 agent:
   max_turns: 12
+  history:                              # lange Chats: ältere Runden werden zusammengefasst
+    compact_after_chars: 60000          # Größe des Modell-Verlaufs, ab der verdichtet wird (ca. 15.000 Tokens)
+    keep_turns: 4                       # so viele letzte Runden bleiben unverändert
   enabled_tools: null                   # null = alle; alternativ Liste registrierter Tool-Namen
   default_rules: |
     - Ask when the project or required information is missing.

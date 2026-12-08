@@ -85,6 +85,24 @@ def test_chat_streams_text_and_tool_cards_and_keeps_tool_history(local, monkeypa
     assert seen[0][2] == "chat-1"
 
 
+def test_editing_an_earlier_message_drops_the_replaced_turns(local, monkeypatch):
+    seen = []
+    fake_turn(monkeypatch, seen)
+    answer = {"role": "assistant", "parts": [{"type": "text", "text": "Found 1."}]}
+    with TestClient(server.create_app(), base_url="http://127.0.0.1:8000") as c:
+        c.post("/api/chat", json={"id": "chat-edit", "message": message("First")})
+        c.post("/api/chat", json={"id": "chat-edit", "message": message("Second"),
+                                  "previousMessages": [message("First"), answer]})
+        assert c.delete("/api/messages/m-2/trailing").status_code == 204
+        c.post("/api/chat", json={"id": "chat-edit", "message": message("Second, corrected"),
+                                  "previousMessages": [message("First"), answer]})
+        c.post("/api/chat", json={"id": "chat-edit", "message": message("Third"),
+                                  "previousMessages": [message("First"), answer, message("Second, corrected"), answer]})
+    edited = [m.get("content") for m in seen[2][1] if m.get("role") == "user"]
+    assert edited == ["First", "Second, corrected"]
+    assert [m.get("content") for m in seen[3][1] if m.get("role") == "user"] == ["First", "Second, corrected", "Third"]
+
+
 def test_unknown_chat_uses_text_history_from_the_browser(local, monkeypatch):
     seen = []
     fake_turn(monkeypatch, seen)

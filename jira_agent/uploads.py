@@ -63,6 +63,11 @@ def message_text(message: dict) -> str:
     return '\n'.join(p.get('text', '') for p in content if isinstance(p, dict) and p.get('type') in ('input_text', 'text'))
 
 
+def attachment_refs(text: str) -> list[str]:
+    """Die Datei-Verweise einer Nachricht im Originalwortlaut."""
+    return [m.group(0) for pattern in (_REF, _LEGACY_REF) for m in pattern.finditer(text or '')]
+
+
 def prepare_uploads(email: str, messages: list[dict], conversation_id: str, *, images_enabled: bool):
     from jira_agent.state import UploadSink
 

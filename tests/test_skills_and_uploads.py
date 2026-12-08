@@ -214,3 +214,11 @@ def test_guide_images_only_from_img_folder(client):
     assert client.get("/jira/static/img/create_new_token.png").status_code == 200
     assert client.get("/jira/static/img/..%2Fui.js").status_code == 404
     assert client.get("/jira/static/img/gibt_es_nicht.png").status_code == 404
+
+
+def test_theme_files_shared_by_settings_and_guide(client):
+    css = client.get("/jira/static/theme.css")
+    assert css.status_code == 200 and "text/css" in css.headers["content-type"] and ".dark" in css.text
+    assert client.get("/jira/static/theme.js").status_code == 200
+    for page in ("settings", "guide"):
+        assert "/jira/static/theme.css" in client.get(f"/jira/{page}").text

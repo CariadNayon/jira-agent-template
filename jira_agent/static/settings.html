@@ -3,30 +3,35 @@
 <head>
 <meta charset="utf-8">
 <title>Settings – Jira Agent</title>
+<link rel="stylesheet" href="/jira/static/theme.css">
+<script src="/jira/static/theme.js"></script>
 <style>
-  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#222;font-size:14px}
-  header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid #eee}
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;background:var(--background);color:var(--foreground);font-size:14px}
+  header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:1px solid var(--border)}
   header h1{font-size:16px;margin:0}
-  .tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid #eee}
-  .tabs button{border:0;background:none;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;font-size:14px}
-  .tabs button.active{border-bottom-color:#1b5fd1;color:#1b5fd1;font-weight:600}
+  .tabs{display:flex;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--border)}
+  .tabs button{border:0;background:none;color:inherit;padding:8px 12px;cursor:pointer;border-bottom:2px solid transparent;font-size:14px}
+  .tabs button.active{border-bottom-color:var(--primary);color:var(--primary);font-weight:600}
   section{display:none;padding:16px;overflow:auto;height:calc(100vh - 175px);box-sizing:border-box}
   section.active{display:block}
   label{display:block;margin:12px 0 4px;font-weight:600}
-  input[type=text],input[type=password],select,textarea{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid #ccc;border-radius:6px;font:inherit}
+  input[type=text],input[type=password],select,textarea{width:100%;box-sizing:border-box;padding:7px 9px;border:1px solid var(--input);border-radius:6px;font:inherit;background:var(--background);color:inherit}
+  input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible{outline:2px solid var(--ring);outline-offset:1px}
   textarea{min-height:240px;font-family:ui-monospace,Consolas,monospace}
   .row{display:flex;gap:8px;align-items:center;margin-top:8px}
   .row[hidden]{display:none}
-  button.btn{padding:7px 14px;border-radius:6px;border:1px solid #ccc;background:#fff;cursor:pointer}
-  button.primary{background:#1b5fd1;color:#fff;border-color:#1b5fd1}
-  .hint{color:#666;font-size:12px;margin-top:4px}
-  .ok{color:#1a7f37}.err{color:#c62828}
-  footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid #eee}
-  .skill{border:1px solid #eee;border-radius:8px;padding:8px 10px;margin-bottom:6px}
+  button.btn{padding:7px 14px;border-radius:6px;border:1px solid var(--input);background:var(--card);color:inherit;cursor:pointer}
+  button.btn:hover{background:var(--accent)}
+  button.primary{background:var(--primary);color:var(--primary-foreground);border-color:var(--primary)}
+  button.primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+  .hint{color:var(--muted-foreground);font-size:12px;margin-top:4px}
+  .ok{color:var(--success)}.err{color:var(--destructive)}
+  footer{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;border-top:1px solid var(--border)}
+  .skill{border:1px solid var(--border);border-radius:8px;padding:8px 10px;margin-bottom:6px}
   .skill .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
   .skill .acts{display:flex;gap:6px}
-  .badge{font-size:11px;border-radius:4px;padding:1px 5px;margin-left:6px;border:1px solid #1b5fd1;color:#1b5fd1}
-  .badge.own{border-color:#1a7f37;color:#1a7f37}
+  .badge{font-size:11px;border-radius:4px;padding:1px 5px;margin-left:6px;  border:1px solid var(--primary);color:var(--primary)}
+    .badge.own{border-color:var(--success);color:var(--success)}
   #skillForm textarea{min-height:180px}
 </style>
 </head>

@@ -479,6 +479,18 @@ async def ui_js():
                     headers={"Cache-Control": "no-cache"})
 
 
+@router.get("/static/theme.css")
+async def theme_css():
+    return Response((_STATIC / "theme.css").read_text(encoding="utf-8"), media_type="text/css",
+                    headers={"Cache-Control": "no-cache"})
+
+
+@router.get("/static/theme.js")
+async def theme_js():
+    return Response((_STATIC / "theme.js").read_text(encoding="utf-8"), media_type="application/javascript",
+                    headers={"Cache-Control": "no-cache"})
+
+
 @router.get("/static/img/{name}")
 async def guide_image(name: str):
     path = _STATIC / "img" / name

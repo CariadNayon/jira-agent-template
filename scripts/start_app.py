@@ -64,7 +64,7 @@ def main(argv: list[str] | None = None) -> None:
         serve(server_args)
         return
     from scripts import local_preflight
-    local_preflight.run(ROOT)
+    local_preflight.run(ROOT, background_key=True)
     for name, value in dotenv_values(ROOT / ".env").items():   # leere Zeilen dürfen den Key-Vault-Key nicht löschen
         if value:
             os.environ[name] = value

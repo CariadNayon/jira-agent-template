@@ -1,6 +1,6 @@
 [project]
 name = "jira-agent"
-version = "0.12.1"
+version = "0.14.0"
 description = "Persönlicher Jira-Assistent (OpenAI Agents SDK, FastAPI) – lokal oder als Databricks App"
 readme = "README.md"
 requires-python = ">=3.11"

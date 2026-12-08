@@ -17,6 +17,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from openai import APIError
 
+from agent_server import compaction
 from agent_server.execution import prepared_run
 from agent_server.history import normalize_history_items, public_output_item
 from jira_agent import CFG, platform
@@ -78,6 +79,12 @@ async def no_stored_messages(message_id: str):
     return Response(status_code=204)
 
 
+@router.delete("/messages/{message_id}/trailing")
+async def no_trailing_delete(message_id: str):
+    # Die UI ruft das vor dem Bearbeiten auf; der Verlauf wird beim nächsten /chat gekürzt.
+    return Response(status_code=204)
+
+
 @router.post("/feedback")
 async def no_feedback():
     return Response(status_code=204)
@@ -99,6 +106,76 @@ def _replayed(previous: object) -> list[dict]:
         return []
     return [{"role": m["role"], "content": text} for m in previous[-_MAX_REPLAY:]
             if isinstance(m, dict) and m.get("role") in ("user", "assistant") and (text := _text(m))]
+
+
+def _user_count(messages: object) -> int:
+    if not isinstance(messages, list):
+        return 0
+    return sum(1 for m in messages if isinstance(m, dict) and m.get("role") == "user" and _text(m))
+
+
+def _rewound(previous: list, offset: int, browser_history: object) -> list | None:
+    """Kürzt den Server-Verlauf, wenn der Browser früher neu ansetzt (Nachricht bearbeitet oder Antwort wiederholt).
+
+    offset = Runden, die schon zusammengefasst wurden. None: der Browser setzt davor an, der Verlauf ist nicht mehr da.
+    """
+    if not isinstance(browser_history, list):
+        return previous
+    kept = _user_count(browser_history) - offset
+    if kept < 0:
+        return None
+    return previous[:kept] if kept < len(previous) else previous
+
+
+def _split_turns(items: list[dict]) -> list[list[dict]]:
+    """Gruppiert Verlaufseinträge je Nutzernachricht zu Runden (wie sie der Server sonst selbst speichert)."""
+    turns: list[list[dict]] = []
+    for item in items:
+        if item.get("role") == "user":
+            turns.append([])
+        if turns:
+            turns[-1].append(item)
+    return turns
+
+
+def _fold(state, chat_id: str, count: int, text: str) -> None:
+    """Entfernt die ältesten Runden aus dem Verlauf; text ersetzt ihre Zusammenfassung, Datei-Verweise bleiben."""
+    record = state.chat_summaries.get(chat_id) or {"text": "", "turns": 0}
+    removed = state.chats[chat_id][:count]
+    state.chats[chat_id] = state.chats[chat_id][count:]
+    state.chat_summaries[chat_id] = {"text": text, "turns": record["turns"] + count,
+                                     "files": compaction.file_refs(removed, record.get("files"))}
+
+
+_background: set[asyncio.Task] = set()
+
+
+def _schedule_compaction(email: str, headers: dict, chat_id: str) -> None:
+    task = asyncio.create_task(_compact(email, headers, chat_id))
+    _background.add(task)
+    task.add_done_callback(_background.discard)
+
+
+async def _compact(email: str, headers: dict, chat_id: str) -> None:
+    """Fasst alte Runden im Hintergrund zusammen; der nächste Chat-Aufruf wartet über die Chat-Sperre darauf."""
+    try:
+        async with _locks.setdefault((email, chat_id), asyncio.Lock()):
+            state = user_state(email)
+            turns = state.chats.get(chat_id)
+            count = compaction.plan(turns, max_turns=_MAX_TURNS) if turns else 0
+            if not count:
+                return
+            record = state.chat_summaries.get(chat_id) or {"text": "", "turns": 0}
+            try:
+                text = await compaction.summarize(headers, chat_id, record["text"], turns[:count])
+            except Exception:
+                _log.warning("Could not summarize the chat history", exc_info=True)
+                count, text = len(turns) - _MAX_TURNS, record["text"]
+                if count <= 0:
+                    return
+            _fold(state, chat_id, count, text)
+    except Exception:
+        _log.warning("Chat history compaction failed", exc_info=True)
 
 
 def _frame(data: dict) -> str:
@@ -182,10 +259,26 @@ async def chat(request: Request):
 
     async def events():
         async with lock:
-            chats = user_state(email).chats
+            user = user_state(email)
+            chats = user.chats
+            browser_history = body.get("previousMessages")
             previous = chats.get(chat_id)
-            history = ([i for turn in previous for i in turn] if previous is not None
-                       else _replayed(body.get("previousMessages")))
+            record = user.chat_summaries.get(chat_id)
+            if previous is not None:
+                previous = _rewound(previous, record["turns"] if record else 0, browser_history)
+                if previous is None:       # bearbeitet wurde etwas, das schon zusammengefasst ist
+                    chats.pop(chat_id, None)
+                    user.chat_summaries.pop(chat_id, None)
+                    record = None
+            if previous is not None:
+                notes = []
+                if record and record["text"]:
+                    notes.append(compaction.summary_message(record["text"]))
+                if record and record.get("files"):
+                    notes.append(compaction.files_message(record["files"]))
+                history = [*notes, *(i for turn in previous for i in turn)]
+            else:
+                history = _replayed(browser_history)
             user_item = {"role": "user", "content": text}
             messages = normalize_history_items([*history, user_item])
             state: dict = {}
@@ -202,12 +295,21 @@ async def chat(request: Request):
                         for chunk in ui_chunks(event, state):
                             yield _frame(chunk)
                     outputs = [public_output_item(item.to_input_item()) for item in run.new_items]
-                    earlier = previous if previous is not None else ([history] if history else [])
+                    earlier = previous if previous is not None else _split_turns(history)
+                    if previous is None:
+                        lost = _user_count(browser_history) - len(earlier)   # vom Browser-Verlauf nicht übernommen
+                        if lost > 0:
+                            user.chat_summaries[chat_id] = {"text": "", "turns": lost}
                     turns = [*earlier, [user_item, *outputs]]
-                    chats[chat_id] = turns[-_MAX_TURNS:]
+                    chats[chat_id] = turns
                     chats.move_to_end(chat_id)
+                    if len(turns) > 2 * _MAX_TURNS:       # Notbremse, falls die Verdichtung nicht läuft
+                        notes = user.chat_summaries.get(chat_id) or {"text": ""}
+                        _fold(user, chat_id, len(turns) - 2 * _MAX_TURNS, notes["text"])
                     while len(chats) > _MAX_CHATS:
-                        chats.popitem(last=False)
+                        user.chat_summaries.pop(chats.popitem(last=False)[0], None)
+                    if compaction.plan(chats[chat_id], max_turns=_MAX_TURNS):
+                        _schedule_compaction(email, headers, chat_id)
             except asyncio.CancelledError:
                 if run is not None:
                     run.cancel()
