@@ -177,14 +177,19 @@ def test_local_server_blocks_other_sites_and_hosts(local):
 
 def test_serves_prebuilt_ui_with_jira_additions(local, monkeypatch, tmp_path):
     (tmp_path / "assets").mkdir()
-    (tmp_path / "index.html").write_text("<html><body>Chat</body></html>", encoding="utf-8")
+    (tmp_path / "index.html").write_text(
+        '<html><head><link rel="icon" type="image/x-icon" href="/favicon.ico" /></head><body>Chat</body></html>',
+        encoding="utf-8")
     (tmp_path / "assets" / "index.js").write_text("console.log(1)", encoding="utf-8")
     monkeypatch.setattr(server, "UI_DIR", tmp_path)
     with TestClient(server.create_app(), base_url="http://localhost:8000") as c:
         for path in ("/", "/chat/abc"):
             page = c.get(path)
             assert page.status_code == 200 and "/jira/static/ui.js" in page.text
+            assert "/jira/static/img/favicon.svg" in page.text and "/favicon.ico" not in page.text
             assert "content-security-policy" in page.headers
+        icon = c.get("/jira/static/img/favicon.svg")
+        assert icon.status_code == 200 and icon.headers["content-type"] == "image/svg+xml"
         assert c.get("/assets/index.js").status_code == 200
         assert c.get("/assets/missing.js").status_code == 404
         assert c.get("/..%2F..%2Fpyproject.toml").status_code in (200, 404) and "[project]" not in \

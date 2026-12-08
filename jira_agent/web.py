@@ -37,6 +37,8 @@ from jira_agent.credentials import (JiraTokenStore, cipher, forget_local_jira, l
 _STATIC = Path(__file__).parent / "static"
 _UI_TAG = b'<script src="/jira/static/ui.js" defer></script>'
 _CSP = "img-src 'self' data: blob:"
+_OLD_ICON = b'<link rel="icon" type="image/x-icon" href="/favicon.ico" />'
+_ICON = b'<link rel="icon" type="image/svg+xml" href="/jira/static/img/favicon.svg" />'
 _IMG_RE = re.compile(r"[a-z0-9_\-]+\.(?:png|svg)")
 _UPLOAD_NAME_RE = re.compile(r"[^\w.\- ()äöüÄÖÜß]+")
 _MAX_UPLOAD = 20 * 1024 * 1024
@@ -503,6 +505,7 @@ async def guide_image(name: str):
 def inject_ui(html: bytes) -> bytes:
     if _UI_TAG in html:
         return html
+    html = html.replace(_OLD_ICON, _ICON)
     idx = html.lower().rfind(b"</body>")
     return html[:idx] + _UI_TAG + html[idx:] if idx >= 0 else html + _UI_TAG
 
