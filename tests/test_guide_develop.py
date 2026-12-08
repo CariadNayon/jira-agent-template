@@ -24,7 +24,7 @@ class GuideParser(HTMLParser):
 def test_develop_chapter_uses_local_start_and_own_deploy():
     html = GUIDE.read_text(encoding="utf-8")
     section = html.split('<section class="part" id="ai-development">', 1)[1].split('<section class="part" id="skills-guide">', 1)[0]
-    for text in ("git clone https://github.com/CariadNayon/jira-agent-template.git", "uv run start-app",
+    for text in ("git clone https://cariad.ghe.com/cc-techops/jira-agent-template.git", "uv run start-app",
                  "http://127.0.0.1:8000", "uv run deploy", "agent-jira-&lt;yourname&gt;", "--with-local-skills",
                  "start-app --reload", "in a new branch named", "Never push to <code>main</code>"):
         assert text in section
