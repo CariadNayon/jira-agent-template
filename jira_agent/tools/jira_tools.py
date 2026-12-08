@@ -52,8 +52,12 @@ def search_issues(jira: JiraClient, jql: str, max_results: int, start_at: int = 
     issues = [summarize_issue(i) for i in data.get("issues", [])]
     total = data.get("total")
     more = total is None or start_at+len(issues) < total
-    return {"total":total,"issues":issues,"truncated":more,
-            "next_start_at":start_at+len(issues) if more and issues else None}
+    result = {"total":total,"issues":issues,"truncated":more,
+              "next_start_at":start_at+len(issues) if more and issues else None}
+    if total == 0 and start_at == 0:
+        result["note"] = ("No ticket matches exactly this query. Report only what the query covers (assignee, "
+                          "project, period); do not conclude more, e.g. that nothing was changed or exists.")
+    return result
 
 
 def export_issues(jira: JiraClient, jql: str, limit: int, start_at: int = 0, timeout: float = 60) -> dict:
