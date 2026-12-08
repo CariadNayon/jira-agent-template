@@ -41,7 +41,7 @@
     '.jira-hdr-btn.jira-warn{order:0;background:var(--background-warning);border-color:var(--border-warning);color:var(--foreground-warning)}',
     '.jira-hdr-btn.jira-warn:hover{background:var(--border-warning)}',
     '.jira-fixed{position:fixed;top:10px;z-index:2147483000;background:var(--background);box-shadow:0 1px 4px rgba(0,0,0,.15)}',
-    '#jira-theme-btn.jira-fixed{right:14px}#jira-gear.jira-fixed{right:60px}#jira-guide-btn.jira-fixed{right:106px}#jira-log-btn.jira-fixed{right:196px}#jira-azure-pill.jira-fixed{right:346px}#jira-jira-pill.jira-fixed{right:496px}',
+    '#jira-theme-btn.jira-fixed{right:14px}#jira-gear.jira-fixed{right:60px}#jira-guide-btn.jira-fixed{right:106px}#jira-log-btn.jira-fixed{right:196px}#jira-azure-pill.jira-fixed{right:456px}#jira-jira-pill.jira-fixed{right:606px}',
     '#jira-overlay{position:fixed;inset:0;z-index:2147483001;    background:var(--overlay);display:none;align-items:center;justify-content:center}',
         '#jira-panel{width:min(820px,94vw);height:min(680px,90vh);background:var(--background);border:1px solid var(--border);border-radius:10px;overflow:hidden;box-shadow:0 8px 30px rgba(0,0,0,.25)}',
         '#jira-panel iframe{border:0;width:100%;height:100%}',
@@ -121,6 +121,40 @@
     '#jira-skills div.active,#jira-skills div:hover{background:var(--accent)}',
     '#jira-skills small{color:var(--muted-foreground);margin-left:6px}',
     '#jira-skills .team{font-size:10px;color:var(--primary);border:1px solid var(--primary);border-radius:4px;padding:0 4px;margin-left:6px}',
+    /* Stresstest */
+    '#jira-stress-btn{order:2}#jira-stress-btn.jira-fixed{right:306px}',
+    '#jira-stress-overlay{position:fixed;inset:0;z-index:2147483001;background:var(--overlay);display:none;align-items:center;justify-content:center}',
+    '#jira-stress-dialog{width:min(640px,94vw);max-height:90vh;display:flex;flex-direction:column;gap:10px;padding:16px;box-sizing:border-box;' +
+      'background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:10px;box-shadow:0 8px 30px rgba(0,0,0,.25);font-size:13px}',
+    '#jira-stress-dialog h2{margin:0;font-size:16px}',
+    '#jira-stress-dialog p{margin:0;opacity:.8;line-height:1.5}',
+    '#jira-stress-dialog textarea{width:100%;min-height:240px;resize:vertical;box-sizing:border-box;padding:8px;border:1px solid var(--border);border-radius:6px;' +
+      'background:var(--background);color:inherit;font:12px/1.5 ui-monospace,Consolas,monospace}',
+    '#jira-stress-dialog input[type="number"]{width:56px;padding:2px 6px;border:1px solid var(--border);border-radius:6px;background:var(--background);color:inherit;font:inherit}',
+    '.jira-stress-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.jira-stress-row .sp{flex:1}',
+    '.jira-stress-row .cnt{opacity:.7}',
+    '.jira-stress-row [hidden]{display:none}',
+    '.jira-stress-row .jira-confirm{margin:0}',
+    '#jira-stress-panel{position:fixed;right:14px;top:68px;z-index:2147483000;width:min(340px,92vw);max-height:70vh;display:none;flex-direction:column;gap:8px;' +
+      'padding:12px;box-sizing:border-box;background:var(--background);color:var(--foreground);border:1px solid var(--border);border-radius:10px;' +
+      'box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:12px}',
+    '#jira-stress-panel .hd{display:flex;align-items:center;gap:8px}',
+    '#jira-stress-panel .hd b{font-size:13px}',
+    '#jira-stress-panel .hd .pr{flex:1;opacity:.75}',
+    '#jira-stress-panel .hd button{border:0;background:transparent;color:inherit;cursor:pointer;font-size:16px;line-height:1;opacity:.6}',
+    '#jira-stress-panel .bar{height:6px;border-radius:3px;background:rgba(128,128,128,.25);overflow:hidden;flex:none}',
+    '#jira-stress-panel .bar i{display:block;height:100%;width:0;background:var(--primary);transition:width .3s}',
+    '#jira-stress-panel .cur{opacity:.85;line-height:1.4;max-height:3.6em;overflow:hidden;flex:none}',
+    '#jira-stress-panel ol{margin:0;padding:0;list-style:none;overflow:auto;min-height:0;flex:1}',
+    '#jira-stress-panel.min ol,#jira-stress-panel.min .cur{display:none}',
+    '#jira-stress-panel li{display:flex;gap:6px;padding:2px 0;align-items:baseline}',
+    '#jira-stress-panel li .st{width:16px;flex:none;text-align:center}',
+    '#jira-stress-panel li .tx{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+    '#jira-stress-panel li .tm{flex:none;opacity:.6;font-size:11px}',
+    '#jira-stress-panel li.wait{opacity:.55}',
+    '#jira-stress-panel li.run{font-weight:600}',
+    '#jira-stress-panel li.err .st,#jira-stress-panel li.err .tm{color:var(--foreground-warning,#b45309);opacity:1}',
   ].join("\n");
   document.head.appendChild(style);
 
@@ -178,6 +212,11 @@
     '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>';
   var logBtn = makeButton("jira-log-btn", DL_SVG + "<span>Chat log</span>",
     "Download a log of this chat for debugging: system prompt, tool calls, results, errors and timings", function () { downloadChatLog(); });
+  var STRESS_SVG =
+    '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>';
+  var stressBtn = makeButton("jira-stress-btn", STRESS_SVG + "<span>Stress test</span>",
+    "Send a list of prompts one after another and follow the progress live", function () { openStress(); });
   /* Hell/Dunkel: die Chat-UI (next-themes) hört auf "storage"-Ereignisse zum Schlüssel "theme" und setzt die Klasse "dark",
      speichert dabei aber nicht selbst – das tut der Schalter. */
   var MOON_SVG =
@@ -249,13 +288,13 @@
     var header = document.querySelector("header.sticky") || document.querySelector("header");
     var right = header && header.querySelector(".ml-auto");
     if (right) {
-      [azPill, jiraPill, logBtn, guideBtn, gearBtn, themeBtn].forEach(function (b) {
+      [azPill, jiraPill, logBtn, stressBtn, guideBtn, gearBtn, themeBtn].forEach(function (b) {
         b.classList.remove("jira-fixed");
         if (b.parentNode !== right) right.appendChild(b);
       });
       if (brandEl.parentNode !== header) header.insertBefore(brandEl, header.firstChild);
     } else {
-      [azPill, jiraPill, logBtn, guideBtn, gearBtn, themeBtn].forEach(function (b) {
+      [azPill, jiraPill, logBtn, stressBtn, guideBtn, gearBtn, themeBtn].forEach(function (b) {
         b.classList.add("jira-fixed");
         if (b.parentNode !== document.body) document.body.appendChild(b);
       });
@@ -757,7 +796,7 @@
   });
   setAuto(autoLeft);
   function sendText(text) {
-    var ta = document.querySelector("textarea");
+    var ta = textarea();
     if (!ta) return;
     var setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value").set;
     setter.call(ta, text);
@@ -783,7 +822,7 @@
     sendText("yes " + code);
   }
   function autoApprove(code) {
-    if (used[code] || autoPending[code] || autoLeft <= 0) return;
+    if (stress.running || used[code] || autoPending[code] || autoLeft <= 0) return;
     autoPending[code] = true;
     showToast("Auto-approving yes " + code + " …", 2500);
     setTimeout(function () {
@@ -793,19 +832,22 @@
       if (autoLeft === 0) showToast("Auto-approve limit reached and turned off.", 5000);
     }, 800);
   }
+  /* Textknoten einzeln lesen: textContent klebt benachbarte Absätze ohne Trennzeichen zusammen ("…FBB98AThis…"). */
+  function messageText(msg) {
+    var pieces = [];
+    Array.prototype.forEach.call(msg.querySelectorAll('[data-testid="message-content"]'), function (c) {
+      var walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) pieces.push(walker.currentNode.nodeValue);
+    });
+    return pieces.join("\n");
+  }
   function scanCodes() {
     var msg = latestAssistant();
     document.querySelectorAll(".jira-confirm-row").forEach(function (row) { if (!msg || !msg.contains(row)) row.remove(); });
     if (!msg || document.querySelector('[data-testid="stop-button"]')) return;
     var contents = msg.querySelectorAll('[data-testid="message-content"]');
     if (!contents.length) return;
-    /* Textknoten einzeln lesen: textContent klebt benachbarte Absätze ohne Trennzeichen zusammen ("…FBB98AThis…"). */
-    var pieces = [];
-    Array.prototype.forEach.call(contents, function (c) {
-      var walker = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
-      while (walker.nextNode()) pieces.push(walker.currentNode.nodeValue);
-    });
-    var text = pieces.join("\n");
+    var text = messageText(msg);
     var codes = [], m;
     CODE_RE.lastIndex = 0;
     while ((m = CODE_RE.exec(text))) if (codes.indexOf(m[1]) < 0 && !used[m[1]]) codes.push(m[1]);
@@ -837,6 +879,186 @@
       sendText("No, do not make this change.");
     });
     row.appendChild(decline);
+  }
+
+  /* ---------- Stresstest: Prompts nacheinander senden, Fortschritt live anzeigen ---------- */
+  var STRESS_KEY = "jiraStressPrompts";
+  var STRESS_MAX = 100, STEP_TIMEOUT_MS = 300000;
+  var stress = { running: false, stop: false };
+  var sOverlay = document.createElement("div");
+  sOverlay.id = "jira-stress-overlay";
+  sOverlay.innerHTML =
+    '<div id="jira-stress-dialog" role="dialog" aria-label="Stress test"><h2>Stress test</h2>' +
+    '<p>One prompt per line; empty lines and lines starting with <code>#</code> are skipped. Each line is sent as its own message once the ' +
+    'previous answer is complete. <code>{{CODE}}</code> becomes the approval code of the latest proposal, e.g. <code>yes {{CODE}}</code>. ' +
+    'For a clean run, open a new chat first. Afterwards download the chat log.</p>' +
+    '<textarea spellcheck="false" placeholder="Who am I in Jira?&#10;Show me my open tickets&#10;# a comment"></textarea>' +
+    '<div class="jira-stress-row"><label>Pause between messages <input type="number" min="0" max="60" value="1"> s</label>' +
+    '<span class="sp"></span><span class="cnt"></span>' +
+    '<button type="button" class="jira-confirm jira-decline" data-cancel>Cancel</button>' +
+    '<button type="button" class="jira-confirm" data-run>Run stress test</button></div></div>';
+  var sText = sOverlay.querySelector("textarea"), sPause = sOverlay.querySelector('input[type="number"]'), sCount = sOverlay.querySelector(".cnt");
+  var sPanel = document.createElement("div");
+  sPanel.id = "jira-stress-panel";
+  sPanel.innerHTML =
+    '<div class="hd"><b>Stress test</b><span class="pr"></span><button type="button" data-min title="Collapse or expand">\u2013</button></div>' +
+    '<div class="bar"><i></i></div><div class="cur"></div><ol></ol>' +
+    '<div class="jira-stress-row"><button type="button" class="jira-confirm jira-decline" data-stop>Stop</button>' +
+    '<button type="button" class="jira-confirm" data-log hidden>Download chat log</button>' +
+    '<button type="button" class="jira-confirm jira-decline" data-edit hidden>Edit prompts</button>' +
+    '<button type="button" class="jira-confirm jira-decline" data-close hidden>Close</button></div>';
+  var sProgress = sPanel.querySelector(".pr"), sBar = sPanel.querySelector(".bar i"), sCur = sPanel.querySelector(".cur"), sList = sPanel.querySelector("ol");
+  function sBtn(name) { return sPanel.querySelector("[data-" + name + "]"); }
+
+  function parsePrompts(text) {
+    return String(text || "").split(/\r?\n/).map(function (l) { return l.trim(); })
+      .filter(function (l) { return l && l.charAt(0) !== "#"; });
+  }
+  function updateStressCount() {
+    var n = parsePrompts(sText.value).length;
+    sCount.textContent = n + (n === 1 ? " prompt" : " prompts") + (n > STRESS_MAX ? " (max " + STRESS_MAX + ")" : "");
+  }
+  function saveStressText() { try { localStorage.setItem(STRESS_KEY, sText.value); } catch (e) { /* optional */ } }
+  function openStress() {
+    if (!sOverlay.isConnected) document.body.appendChild(sOverlay);
+    if (!sPanel.isConnected) document.body.appendChild(sPanel);
+    if (stress.running) { showToast("A stress test is already running.", 3000); return; }
+    if (!sText.value) { try { sText.value = localStorage.getItem(STRESS_KEY) || ""; } catch (e) { /* optional */ } }
+    updateStressCount();
+    sPanel.style.display = "none";
+    sOverlay.style.display = "flex";
+    sText.focus();
+  }
+  function closeStressDialog() { sOverlay.style.display = "none"; }
+  sText.addEventListener("input", function () { updateStressCount(); saveStressText(); });
+  sOverlay.addEventListener("click", function (e) { if (e.target === sOverlay) closeStressDialog(); });
+  sOverlay.querySelector("[data-cancel]").addEventListener("click", closeStressDialog);
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && sOverlay.style.display === "flex") closeStressDialog(); });
+  sOverlay.querySelector("[data-run]").addEventListener("click", function () {
+    var steps = parsePrompts(sText.value);
+    if (!steps.length) { showToast("Please enter at least one prompt.", 3000); return; }
+    if (steps.length > STRESS_MAX) { showToast("Please use at most " + STRESS_MAX + " prompts.", 4000); return; }
+    saveStressText();
+    var pause = Math.min(60, Math.max(0, parseFloat(sPause.value) || 0));
+    runStress(steps, pause * 1000);
+  });
+  sBtn("min").addEventListener("click", function () { sPanel.classList.toggle("min"); });
+  sBtn("stop").addEventListener("click", function () {
+    stress.stop = true;
+    var stopBtn = document.querySelector('[data-testid="stop-button"]');
+    if (stopBtn) stopBtn.click();
+  });
+  sBtn("log").addEventListener("click", function () { downloadChatLog(); });
+  sBtn("edit").addEventListener("click", openStress);
+  sBtn("close").addEventListener("click", function () { sPanel.style.display = "none"; });
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+  function isStreaming() { return !!document.querySelector('[data-testid="stop-button"]'); }
+  function userCount() { return document.querySelectorAll('[data-testid="message-user"]').length; }
+  function waitFor(cond, timeoutMs) {
+    return new Promise(function (resolve) {
+      var t0 = Date.now();
+      (function tick() {
+        if (cond()) return resolve(true);
+        if (stress.stop || Date.now() - t0 > timeoutMs) return resolve(false);
+        setTimeout(tick, 200);
+      })();
+    });
+  }
+  /* Fertig = der Stopp-Knopf ist 1,5 s am Stück weg (zwischen Tool-Aufrufen bleibt er sichtbar). */
+  function waitIdle(timeoutMs) {
+    return new Promise(function (resolve) {
+      var t0 = Date.now(), quietSince = 0;
+      (function tick() {
+        if (stress.stop) return resolve("stopped");
+        if (isStreaming()) quietSince = 0; else if (!quietSince) quietSince = Date.now();
+        if (quietSince && Date.now() - quietSince >= 1500) return resolve("ok");
+        if (Date.now() - t0 > timeoutMs) return resolve("timeout");
+        setTimeout(tick, 250);
+      })();
+    });
+  }
+  function latestCode() {
+    var msg = latestAssistant(), found = "", m;
+    if (!msg) return "";
+    var text = messageText(msg);
+    CODE_RE.lastIndex = 0;
+    while ((m = CODE_RE.exec(text))) found = m[1];
+    return found;
+  }
+  function fmtSecs(ms) { return ms >= 1000 ? (ms / 1000).toFixed(ms >= 10000 ? 0 : 1) + " s" : ""; }
+
+  function renderStress(results, current, summary) {
+    var done = results.filter(function (r) { return r.state === "ok" || r.state === "err"; }).length;
+    sBar.style.width = Math.round(100 * done / results.length) + "%";
+    sProgress.textContent = summary || (current >= 0 ? "Message " + (current + 1) + " of " + results.length : "");
+    sCur.textContent = current >= 0 && !summary ? results[current].text : "";
+    sList.textContent = "";
+    var ICON = { wait: "\u00B7", run: "\u25B6", ok: "\u2713", err: "!", stop: "\u25A0" };
+    results.forEach(function (r, i) {
+      var li = document.createElement("li");
+      li.className = r.state === "err" ? "err" : r.state === "run" ? "run" : r.state === "wait" ? "wait" : "";
+      var st = document.createElement("span"); st.className = "st"; st.textContent = ICON[r.state] || "";
+      var tx = document.createElement("span"); tx.className = "tx"; tx.textContent = (i + 1) + ". " + r.text; tx.title = r.note ? r.text + " \u2014 " + r.note : r.text;
+      var tm = document.createElement("span"); tm.className = "tm"; tm.textContent = r.note || fmtSecs(r.ms);
+      li.appendChild(st); li.appendChild(tx); li.appendChild(tm);
+      sList.appendChild(li);
+      if (r.state === "run") li.scrollIntoView({ block: "nearest" });
+    });
+  }
+
+  async function runStress(steps, pauseMs) {
+    stress.running = true; stress.stop = false;
+    var results = steps.map(function (t) { return { text: t, state: "wait", ms: 0, note: "" }; });
+    var finished = false;
+    closeStressDialog();
+    sPanel.classList.remove("min");
+    sPanel.style.display = "flex";
+    sBtn("stop").hidden = false;
+    ["log", "edit", "close"].forEach(function (n) { sBtn(n).hidden = true; });
+    renderStress(results, -1, "Starting\u2026");
+    try {
+      if (isStreaming()) await waitIdle(STEP_TIMEOUT_MS);
+      for (var i = 0; i < steps.length && !stress.stop; i++) {
+        var r = results[i], text = steps[i], t0 = Date.now();
+        r.state = "run"; renderStress(results, i);
+        if (text.indexOf("{{CODE}}") >= 0) {
+          var code = latestCode();
+          if (code) used[code] = true; else r.note = "no approval code found";
+          text = text.split("{{CODE}}").join(code || "000000");
+        }
+        var before = userCount();
+        sendText(text);
+        if (!(await waitFor(function () { return userCount() > before; }, 20000))) {
+          r.state = stress.stop ? "stop" : "err";
+          if (!stress.stop) { r.note = "not sent"; showToast("The message could not be sent. Stress test stopped.", 6000); }
+          break;
+        }
+        var idle = await waitIdle(STEP_TIMEOUT_MS);
+        r.ms = Date.now() - t0;
+        if (idle === "stopped") { r.state = "stop"; break; }
+        if (idle === "timeout") {
+          r.state = "err"; r.note = "no answer after " + STEP_TIMEOUT_MS / 60000 + " min";
+          var stopBtn = document.querySelector('[data-testid="stop-button"]');
+          if (stopBtn) stopBtn.click();
+        } else r.state = "ok";
+        renderStress(results, i);
+        if (i < steps.length - 1 && pauseMs > 0) await sleep(pauseMs);
+      }
+      finished = !stress.stop && results.every(function (r) { return r.state === "ok" || r.state === "err"; });
+    } finally {
+      stress.running = false;
+      var ok = results.filter(function (r) { return r.state === "ok"; }).length;
+      var bad = results.filter(function (r) { return r.state === "err"; }).length;
+      var total = results.reduce(function (s, r) { return s + r.ms; }, 0);
+      var summary = (finished ? "Done" : "Stopped") + " \u00B7 " + ok + " of " + results.length + " answered" +
+        (bad ? " \u00B7 " + bad + " problem" + (bad > 1 ? "s" : "") : "") + (total ? " \u00B7 " + fmtSecs(total) : "");
+      results.forEach(function (r) { if (r.state === "run") r.state = "stop"; });
+      renderStress(results, -1, summary);
+      sBtn("stop").hidden = true;
+      ["log", "edit", "close"].forEach(function (n) { sBtn(n).hidden = false; });
+      showToast(finished ? "Stress test finished. Download the chat log." : "Stress test stopped.", 6000);
+    }
   }
 
   /* ---------- Start und Beobachtung ---------- */

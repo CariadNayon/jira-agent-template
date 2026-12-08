@@ -232,6 +232,7 @@ description: Checks an issue for missing information
 <tr><td>“Not signed in” (Databricks)</td><td>Open the app through its Databricks link and sign in again.</td></tr>
 <tr><td>App does not start</td><td>Run <code>uv run start-app</code> and read the message. On Databricks: App → Logs.</td></tr>
 <tr><td>Something went wrong in a chat</td><td>Click <b>Chat log</b> in the header right after the problem. It downloads a text file with your messages, tool calls, results and errors of this chat. Keys and tokens are masked, but ticket content is included: review the file before sharing it.</td></tr>
+<tr><td>Test the agent with many questions</td><td>Click <b>Stress test</b> in the header, paste one message per line (a line starting with <code>#</code> is a comment) and press <b>Run stress test</b>. The messages are sent one after another, each when the previous answer is complete, and the panel on the right shows the progress. Afterwards click <b>Download chat log</b>. Use a new chat for a clean run.</td></tr>
 <tr><td>Still stuck</td><td>Write to <a href="mailto:nayon.lenz@cariad.technology">nayon.lenz@cariad.technology</a>.</td></tr></table>
 <details id="admin-reference"><summary>For app administrators (Databricks)</summary>
 <p>Only needed for the shared Databricks app. Locally you need none of this.</p>
