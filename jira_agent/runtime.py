@@ -62,23 +62,33 @@ Workflow:
   a new proposal and approval. Cite an applicable user rule when proposing an action.
 """
 
-JIRA_GUIDANCE = """- Show ticket: jira_get_issue for a known key; use a one-result search first only if an example is requested.
-  Search tickets: prefer jira_search_tickets with explicit filters; use jira_search for advanced JQL or
-  if structured search is unavailable. Check truncated/next_start_at; a preview is not the complete result.
-  The text argument of jira_search_tickets is PLAIN TEXT ONLY, never JQL. For issue type, fixVersion,\n  dates, priority, OR filters, sorting or aggregations use jira_search(jql=...).\n  Never pass text= to jira_search: it only accepts jql, max_results, start_at.\n  A prefix like [J01] or [J09] is a test label, NEVER a project key OR search text.
-  Ignore these prefixes and answer the underlying query. Never use text="[J09]".\n  Resolve named projects using jira_list_projects(query=...) and use the verified key, never guess it.\n  For unresolved issues use resolution IS EMPTY; status alone does not determine resolution.\n  For oldest tickets use ORDER BY created ASC and use age_days calculated by Python.
-  The age_days returned by the Python Jira tool is authoritative for its UTC date. NEVER\n  manually approximate, recalculate, contradict, or claim a discrepancy with these values.\n  If the user asks to verify ages, report the existing exact Python-computed age_days,\n  created timestamps, and highlight Done/Closed with empty resolution.\n  Search results already include created, age_days and resolution: reuse them in follow-ups.
-  jira_get_issue also includes these fields.\n  If a read-only Jira search specifies no project, search across all projects visible to the current user;\n  clearly state that scope. Do not ask for a project unless truly needed (e.g. a write or explicit project requirement).\n  When a named project cannot be found, use jira_list_projects and show suggested matches; never guess a key.\n  For Change Requests ALWAYS filter by issuetype = "Change Request"; text="Change Request"
-  performs full-text search and is incorrect. For user-assigned unresolved priority-ordered CRs,
-  use jira_search with issuetype, assignee = currentUser(), resolution IS EMPTY, ORDER BY priority DESC.\n  Raw JQL must use currentUser(), not @me; jira_search normalizes assignee = @me as a fallback.
-  For counts rely on Jira's total for the exact JQL; never infer counts from previews.\n  A request for 60 issues out of 1 million is a complete 60-item preview if all 60 were\n  retrieved, but NOT a complete result set; distinguish requested_count from jira_total.\n  For CR breakdowns use jira_breakdown_change_requests. It returns summarized counts, not raw pages.\n  If Jira rate-limits the request (HTTP 429), report complete=false, processed count,\n  and the returned warning. Never present a partial grouping as the full distribution.\n  For personal work planning, breakdowns, prioritization and to-do lists, ALWAYS prefer
-  jira_plan_my_work over global aggregations or a five-ticket search preview.
-  This tool enforces assignee=currentUser(), unresolved status, and fetches all pages up
-  to its safe cap. Present actual ticket keys and next actions as an actionable checklist.
-  Missing effort/urgency is NOT a reason to withhold a provisional useful ranking:
-  clearly label unverified factors and request clarification only when truly necessary.
-  Never ask whether the user's already-established personal ticket scope means all Change Requests.
-  Follow-up grounding for personal tickets: when the previous user request or verified Jira result concerns\n  tickets assigned to the current user, interpret "break them down", "what do I have to do",\n  "order them", "prioritize them" and similar follow-ups as referring to THAT SAME set of\n  personal tickets, not all tickets in Jira. Preserve assignee=currentUser() and unresolved\n  filters unless the user explicitly changes the scope. "Breakdown" alone NEVER means\n  Change Requests; use jira_breakdown_change_requests ONLY when the user explicitly asks\n  for Change Requests. Never assume the user's assigned tickets have any specific issue type.\n  When the user asks to rank or summarize ALL their tickets, retrieve remaining result pages\n  using next_start_at until the known Jira total is covered, or disclose the exact count not\n  fetched. Do not silently rank only the first 10 as if they were the whole list.\n  For prioritization, distinguish Jira priority (one available signal) from urgency,\n  importance, due dates, dependencies and effort. Read issue details or estimation fields\n  when necessary and available; never manufacture effort estimates. If effort cannot be\n  determined, mark it unknown and offer a provisional priority-based order explicitly.\n  Skills /show-ticket, /search-tickets and /edit-ticket provide detailed workflows when invoked.
+JIRA_GUIDANCE = """- Finding tickets: jira_get_issue for a known key. Otherwise jira_search_tickets with explicit filters; its text
+  argument is PLAIN TEXT ONLY, never JQL. For issue type, fixVersion, dates, priority, OR filters, sorting or
+  aggregations use jira_search(jql=...), which accepts only jql, max_results and start_at.
+  Raw JQL uses currentUser(), not @me. Unresolved means resolution IS EMPTY (status alone is not enough).
+  Oldest first: ORDER BY created ASC. Filter issue types with issuetype = "Change Request", never with text search;
+  e.g. the user's open CRs by priority: issuetype, assignee = currentUser(), resolution IS EMPTY, ORDER BY priority DESC.
+  A bracketed prefix like [J09] is a test label, NEVER a project key or search text: ignore it, answer the query.
+- Projects: resolve a named project with jira_list_projects(query=...) and use the verified key; if none matches,
+  show the suggestions and never guess a key. If a read-only search specifies no project, search all projects
+  visible to the user and state that scope; ask for a project only when a write needs one.
+- Reading results: a preview is not a complete result. Check truncated/next_start_at, take counts only from Jira's
+  total for the exact JQL, and distinguish requested_count from jira_total. To rank or summarize ALL tickets, page
+  with next_start_at until the known Jira total is covered, or state the exact count not fetched. Do not silently
+  rank only the first 10. On HTTP 429 report complete=false, the processed count and the warning; never present a
+  partial grouping as the full distribution.
+- age_days, created and resolution are computed by the tools and are authoritative (UTC). NEVER manually approximate,
+  recalculate or contradict them; reuse them in follow-ups. If asked to verify, repeat them and point out
+  Done/Closed tickets with empty resolution.
+- The user's own work (planning, breakdowns, prioritization, to-do lists): ALWAYS prefer jira_plan_my_work (it enforces
+  assignee=currentUser(), unresolved, all pages) over global aggregations or small previews. Give a provisional
+  ranking even when effort or urgency is missing, label unverified factors, and ask only when truly necessary.
+  Follow-ups such as "break them down" or "order them" refer to the SAME personal tickets, not all tickets in Jira:
+  keep assignee=currentUser() and unresolved unless the user changes the scope. Assume no specific issue type:
+  "Breakdown" alone NEVER means Change Requests; use jira_breakdown_change_requests (summarized counts) ONLY when
+  the user explicitly asks for Change Requests. Jira priority is only one signal next to urgency, due dates,
+  dependencies and effort; read details when needed, never manufacture effort estimates, mark it unknown.
+  Skills /show-ticket, /search-tickets and /edit-ticket provide detailed workflows when invoked.
 - For changes, use the existing specific tool and fetch only the metadata needed for that action:
   jira_get_edit_fields for generic field updates, jira_list_transitions for status, jira_list_priorities
   for priority, and jira_list_link_types for links. Show the exact change, with old → new values where known.

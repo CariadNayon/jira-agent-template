@@ -47,5 +47,5 @@ def test_breakdown_invalid_limit_rejected_before_jira():
 
 def test_guidance_defends_against_wrong_tool_selection():
     assert "jira_breakdown_change_requests" in JIRA_GUIDANCE
-    assert 'text="[J09]"' in JIRA_GUIDANCE
+    assert '[J09]' in JIRA_GUIDANCE
     assert "assignee = currentUser()" in JIRA_GUIDANCE

@@ -1,9 +1,11 @@
 """Regression: generic follow-ups stay scoped to the user's own Jira tickets."""
-from jira_agent.runtime import JIRA_GUIDANCE, capability_guidance
+from jira_agent.runtime import JIRA_GUIDANCE as _RAW_GUIDANCE, capability_guidance
+
+JIRA_GUIDANCE = ' '.join(_RAW_GUIDANCE.split())
 
 
 def test_breakdown_followup_keeps_personal_ticket_scope():
-    assert 'when the previous user request or verified Jira result concerns' in JIRA_GUIDANCE
+    assert 'SAME personal tickets, not all tickets in Jira' in JIRA_GUIDANCE
     assert 'personal tickets, not all tickets in Jira' in JIRA_GUIDANCE
     assert 'assignee=currentUser()' in JIRA_GUIDANCE
     assert '"Breakdown" alone NEVER means' in JIRA_GUIDANCE
