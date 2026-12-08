@@ -91,6 +91,35 @@ def test_sdk_throttling_retries_are_visible_as_http_attempts(server):
     assert [r['status'] for r in records] == [429, 200]
 
 
+def test_jira_reads_retry_a_dropped_connection_but_writes_do_not(monkeypatch):
+    import requests
+    import jira_agent.jira_client as client_module
+    monkeypatch.setattr(client_module.time, 'sleep', lambda _seconds: None)
+
+    class Flaky:
+        def __init__(self, failures):
+            self.failures, self.calls = failures, 0
+
+        def request(self, *args, **kwargs):
+            self.calls += 1
+            if self.calls <= self.failures:
+                raise requests.ConnectionError('connection reset')
+            response = requests.Response()
+            response.status_code = 200
+            return response
+
+    flaky = Flaky(2)
+    monkeypatch.setattr('jira_agent.connections.jira_session', lambda: flaky)
+    assert JiraClient('http://jira.invalid', 'fixture').request('GET', '/myself').status_code == 200
+    assert flaky.calls == 3
+
+    flaky = Flaky(1)
+    monkeypatch.setattr('jira_agent.connections.jira_session', lambda: flaky)
+    with pytest.raises(requests.ConnectionError):
+        JiraClient('http://jira.invalid', 'fixture').request('POST', '/issue', json={})
+    assert flaky.calls == 1
+
+
 def test_sync_sessions_are_not_shared_between_threads():
     barrier = Barrier(2)
     def session_id():

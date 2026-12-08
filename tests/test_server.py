@@ -126,6 +126,16 @@ def test_chat_errors_are_shown_without_crashing_the_stream(local, monkeypatch):
     assert frames(r)[-1]["type"] == "finish"
 
 
+def test_content_filter_error_is_shown_as_a_short_message():
+    from openai import BadRequestError
+    import httpx
+    response = httpx.Response(400, request=httpx.Request("POST", "https://x.invalid"))
+    error = BadRequestError("Error code: 400 - {'code': 'content_filter'}", response=response,
+                            body={"code": "content_filter", "message": "filtered"})
+    text = chat_api._error_text(error)
+    assert "content filter" in text and "Error code" not in text
+
+
 def test_missing_key_is_a_short_message_without_traceback(local, monkeypatch, caplog):
     monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
 

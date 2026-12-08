@@ -8,15 +8,20 @@ from jira_agent.tools.jira_tools import export_issues
 
 
 @tool(needs=["jira"])
-def jira_breakdown_change_requests(ctx: ToolContext, max_issues: int = 20000) -> dict:
-    """Count Change Requests by Jira status and priority across all accessible projects.
+def jira_breakdown_change_requests(ctx: ToolContext, max_issues: int = 20000, mine: bool = False) -> dict:
+    """Count Change Requests by Jira status and priority. By default across ALL accessible projects and ALL
+    assignees, so the counts are NOT the user's own: for "my" Change Requests pass mine=true.
     Pages through Jira server-side; returns compact counts, not the whole issue list.
     Results are complete only if every Jira result page is verified. Never use SQL for this.
 
-    max_issues: maximum number of Jira issues to inspect, 1 to 20000; completeness is reported"""
+    max_issues: maximum number of Jira issues to inspect, 1 to 20000; completeness is reported
+    mine: only Change Requests assigned to the user that are unresolved"""
     if not 1 <= int(max_issues) <= 20000:
         raise ValueError("max_issues must be between 1 and 20000.")
-    result = export_issues(ctx.jira, 'issuetype = "Change Request"', limit=int(max_issues), timeout=90)
+    jql = 'issuetype = "Change Request"'
+    if mine:
+        jql += " AND assignee = currentUser() AND resolution IS EMPTY"
+    result = export_issues(ctx.jira, jql, limit=int(max_issues), timeout=90)
     issues = result["issues"]
     statuses = Counter((issue.get("status") or "(empty)") for issue in issues)
     priorities = Counter((issue.get("priority") or "(empty)") for issue in issues)

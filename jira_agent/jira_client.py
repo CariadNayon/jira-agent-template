@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import re
+import time
 
 import requests
 from jira_agent.write_outcome import InputValidationError, begin_write, finish_write
@@ -32,9 +33,18 @@ class JiraClient:
     def request(self, method: str, path: str, **kwargs) -> requests.Response:
         from jira_agent.connections import jira_session
         from jira_agent.performance import measure_jira, record_http_status
+        # Pooled keep-alive connections are sometimes closed by the proxy; repeating a read is harmless.
+        attempts = 3 if method.upper() in ('GET', 'HEAD', 'OPTIONS') else 1
         with measure_jira():
-            response = jira_session().request(method, f"{self.base_url}{path}", headers=self._headers,
-                                              timeout=self._timeout, **kwargs)
+            for attempt in range(attempts):
+                try:
+                    response = jira_session().request(method, f"{self.base_url}{path}", headers=self._headers,
+                                                      timeout=self._timeout, **kwargs)
+                    break
+                except (requests.ConnectionError, requests.exceptions.ChunkedEncodingError) as exc:
+                    if isinstance(exc, requests.Timeout) or attempt == attempts - 1:
+                        raise
+                    time.sleep(0.4 * (attempt + 1))
             record_http_status('jira', response.status_code)
             return response
 

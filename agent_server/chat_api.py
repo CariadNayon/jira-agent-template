@@ -183,6 +183,9 @@ def _frame(data: dict) -> str:
 
 
 def _error_text(error: Exception) -> str:
+    if getattr(error, "code", None) == "content_filter":
+        return ("The AI model service blocked this message with its content filter. "
+                "Please rephrase the request and try again.")
     # Eigene Meldungen (fehlender Key, abgelaufener Anhang, Modell ausgelastet …) sind für Nutzer gedacht.
     if isinstance(error, (RuntimeError, ValueError, PermissionError, APIError)):
         return str(error)[:500] or type(error).__name__

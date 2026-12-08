@@ -45,6 +45,12 @@ def test_breakdown_invalid_limit_rejected_before_jira():
     assert not jira.calls
 
 
+def test_breakdown_mine_scopes_jql_to_user():
+    jira = FakeJira(issues={"ABC-1": {"status": "Open"}})
+    run_tool("jira_breakdown_change_requests", jira=jira, mine=True)
+    assert "assignee = currentUser()" in jira.calls[0][2]["jql"]
+
+
 def test_guidance_defends_against_wrong_tool_selection():
     assert "jira_breakdown_change_requests" in JIRA_GUIDANCE
     assert '[J09]' in JIRA_GUIDANCE
