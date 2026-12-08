@@ -107,14 +107,44 @@ class JiraClient:
             start = next_start  # Jira may enforce a smaller page size than requested.
         raise JiraError("Too much Jira metadata. Please narrow down the project.")
 
+    def _create_meta(self, project: str, suffix: str = "") -> list[dict]:
+        key = self.check_project(project)
+        try:
+            return self._metadata_pages(f"/issue/createmeta/{key}/issuetypes{suffix}")
+        except JiraError as e:
+            if e.status_code in (400, 403, 404):
+                raise JiraError(f"Cannot read the create metadata of {key} (HTTP {e.status_code}). You probably lack "
+                                "the 'Create Issues' permission there, or the project does not exist or has no "
+                                "issue types. Pick another project (jira_my_projects with check_create=true) "
+                                "instead of trying projects one by one.",
+                                status_code=e.status_code, no_change=True) from None
+            raise
+
     def project_issue_types(self, project: str) -> list[dict]:
-        return self._metadata_pages(f"/issue/createmeta/{self.check_project(project)}/issuetypes")
+        return self._create_meta(project)
 
     def create_fields(self, project: str, issue_type_id: str) -> list[dict]:
         if not re.fullmatch(r"[0-9]+", issue_type_id or ""):
             raise InputValidationError("Issue type ID must be numeric (see project issue types).")
-        return self._metadata_pages(
-            f"/issue/createmeta/{self.check_project(project)}/issuetypes/{issue_type_id}")
+        return self._create_meta(project, f"/{issue_type_id}")
+
+    def can_create(self, project: str) -> bool:
+        data = self._call("GET", "/mypermissions", params={"projectKey": self.check_project(project),
+                                                           "permissions": "CREATE_ISSUES"})
+        return bool(((data.get("permissions") or {}).get("CREATE_ISSUES") or {}).get("havePermission"))
+
+    def my_projects(self, sample: int = 100) -> list[dict]:
+        """Projekte aus den zuletzt geänderten Tickets, in denen der Nutzer Assignee oder Reporter ist (häufigste zuerst)."""
+        data = self.search("assignee = currentUser() OR reporter = currentUser() ORDER BY updated DESC",
+                           max_results=sample, fields="project")
+        counts: dict[str, dict] = {}
+        for issue in data.get("issues", []):
+            project = (issue.get("fields") or {}).get("project") or {}
+            if project.get("key"):
+                entry = counts.setdefault(project["key"], {"key": project["key"], "name": project.get("name"),
+                                                           "my_tickets": 0})
+                entry["my_tickets"] += 1
+        return sorted(counts.values(), key=lambda p: -p["my_tickets"])
 
     def edit_fields(self, issue_key: str) -> dict:
         return self._call("GET", f"/issue/{self.check_key(issue_key)}/editmeta").get("fields", {})

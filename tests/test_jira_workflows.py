@@ -7,6 +7,28 @@ from jira_agent.testing import FakeJira, FakeResponse, run_tool
 from jira_agent.tools import ToolContext, load_tools
 
 
+def test_my_projects_counts_own_tickets_and_checks_create_permission():
+    jira = FakeJira(issues={'AAA-1': {}, 'AAA-2': {}, 'BBB-1': {}, 'CCC-1': {}})
+    jira.no_create = {'BBB'}
+    plain = run_tool('jira_my_projects', jira=jira)
+    assert [(p['key'], p['my_tickets']) for p in plain['projects']] == [('AAA', 2), ('BBB', 1), ('CCC', 1)]
+    assert all('can_create' not in p for p in plain['projects'])
+    checked = run_tool('jira_my_projects', jira=jira, check_create=True, max_results=2)
+    assert [(p['key'], p['can_create']) for p in checked['projects']] == [('AAA', True), ('BBB', False)]
+    assert 'can_create=true' in checked['hint']
+    search = next(body for method, path, body in jira.calls if path == '/search')
+    assert 'currentUser()' in search['jql'] and search['fields'] == 'project'
+
+
+def test_forbidden_project_gives_an_explained_error_instead_of_bare_400():
+    jira = FakeJira(issues={'AAA-1': {}})
+    jira.no_create = {'AAA'}
+    for name, extra in (('jira_list_issue_types', {}), ('jira_get_create_fields', {'issue_type_id': '10001'})):
+        result = run_tool(name, jira=jira, project='AAA', **extra)
+        assert result['error'] == 'JiraError' and result['status_code'] == 400
+        assert 'Create Issues' in result['details'] and 'jira_my_projects' in result['details']
+
+
 def test_discover_create_assign_and_read_back_ticket():
     jira = FakeJira(issues={'WEST1-9': {}}, users=[{'name': 'v123', 'displayName': 'Test User'}])
     assert run_tool('jira_get_myself', jira=jira)['name'] == 'v123'

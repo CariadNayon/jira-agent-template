@@ -60,6 +60,7 @@ class FakeJira(JiraClient):
         ]
         self.transition_options = transitions or _DEFAULT_TRANSITIONS
         self.calls: list[tuple] = []
+        self.no_create: set[str] = set()      # Projekte, in denen der Nutzer nichts anlegen darf
 
     def request(self, method: str, path: str, **kwargs) -> FakeResponse:
         body = kwargs.get("json") or {}
@@ -71,10 +72,15 @@ class FakeJira(JiraClient):
         issue = self.issues.get(key) if key else None
 
         if path.startswith("/issue/createmeta/"):
+            if path.split("/")[3] in self.no_create:
+                return FakeResponse(400, {"message": "HTTP 400 Bad Request", "status-code": 400})
             rows = self.creation_fields if path.rsplit("/", 1)[-1].isdigit() else self.issue_types
             params = kwargs["params"]
             start, size = params["startAt"], params["maxResults"]
             return FakeResponse(200, {"values": rows[start:start + size], "isLast": start + size >= len(rows)})
+        if path == "/mypermissions":
+            allowed = kwargs["params"]["projectKey"] not in self.no_create
+            return FakeResponse(200, {"permissions": {"CREATE_ISSUES": {"havePermission": allowed}}})
         if path == "/priority":
             return FakeResponse(200, [{"id": "1", "name": "High"}, {"id": "2", "name": "Low"}])
         if path == "/issueLinkType":

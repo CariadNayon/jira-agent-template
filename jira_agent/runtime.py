@@ -87,6 +87,9 @@ JIRA_GUIDANCE = """- Show ticket: jira_get_issue for a known key; use a one-resu
   For searches, assignee=@me uses currentUser() without a separate identity lookup.
 - Before creation, clarify project (jira_list_projects with a query; there can be thousands of projects, so never list all), type (jira_list_issue_types) and required values
   (jira_get_create_fields). Ask for missing values, including for test issues. Do not translate Jira values.
+  When the user wants to create a ticket without naming a project, offer jira_my_projects(check_create=true), not a
+  list of all projects. Describe a project as "active"/"yours" only if a tool result shows the user's own tickets there.
+  If a tool fails, tell the user the cause from the error text; do not probe other projects one by one.
 - If the user specifies the project through an existing issue, read it with jira_get_issue and use
   its actual project.key. Do not guess the project from the key prefix or ask again when verified.
 - Request tokens only when disconnected, through Connect Jira or Settings → Connections, never in chat."""

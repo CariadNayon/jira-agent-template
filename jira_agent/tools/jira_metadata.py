@@ -71,8 +71,29 @@ def jira_get_myself(ctx: ToolContext) -> dict:
 
 
 @tool(needs=["jira"])
+def jira_my_projects(ctx: ToolContext, max_results: int = 10, check_create: bool = False) -> dict:
+    """Lists the projects the user actually works in, based on their most recently updated tickets
+    (assignee or reporter), most tickets first. Use this for 'my projects' or 'where am I active'.
+    jira_list_projects instead lists ALL visible projects and says nothing about the user's activity.
+
+    max_results: projects to return, 1 to 20
+    check_create: also check the 'Create Issues' permission per project; use it before proposing a project for a new ticket"""
+    size = max(1, min(int(max_results), 20))
+    projects = ctx.jira.my_projects()[:size]
+    if check_create:
+        projects = [{**p, "can_create": ctx.jira.can_create(p["key"])} for p in projects]
+    return {"projects": projects,
+            "basis": "the user's 100 most recently updated tickets as assignee or reporter",
+            "hint": ("Projects without tickets in that sample are not listed; they are not necessarily inactive. "
+                     "Say 'based on your recent tickets', not that you know all their projects."
+                     + (" Offer only projects with can_create=true for new tickets." if check_create else ""))}
+
+
+@tool(needs=["jira"])
 def jira_list_projects(ctx: ToolContext, query: str = "", max_results: int = 30, start_at: int = 0) -> dict:
-    """Find accessible projects by key or name. For multiword searches with no exact/substring match,
+    """Find accessible projects by key or name. This lists ALL projects the user can see, alphabetically; it does
+    not show where the user is active (use jira_my_projects for that).
+    For multiword searches with no exact/substring match,
     provide alternative candidates containing individual search words, without guessing a project key.
 
     query: project key, full name or a distinctive word from the name
