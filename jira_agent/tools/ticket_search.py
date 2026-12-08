@@ -33,6 +33,7 @@ def _resolve_project(jira: JiraClient, project: str) -> str:
 @tool(needs=['jira'])
 def jira_search_tickets(ctx: ToolContext, project: str = '', text: str = '', assignee: str = '',
                         state: Literal['any', 'open', 'resolved'] = 'any', status: str = '',
+                        order: Literal['updated', 'oldest', 'newest'] = 'updated',
                         max_results: int = 10, start_at: int = 0) -> dict:
     """Search tickets using simple filters; preferred for ordinary searches without writing JQL.
     All filters are combined with AND. Empty filters mean any value. Results use the caller's Jira rights.
@@ -43,6 +44,8 @@ def jira_search_tickets(ctx: ToolContext, project: str = '', text: str = '', ass
     assignee: Jira username, @me for the signed-in Jira user, @unassigned, or empty for anyone
     state: any, open (unresolved, including in progress), or resolved
     status: optional exact Jira status name; do not translate or invent status values
+    order: updated (default, most recently updated first), oldest (by creation date, oldest first) or newest
+        (by creation date, newest first); use oldest for "the oldest tickets"
     max_results: result preview size, 1–50; use 1 for a requested example ticket
     start_at: zero-based position; continue with next_start_at from the previous result
     """
@@ -73,6 +76,9 @@ def jira_search_tickets(ctx: ToolContext, project: str = '', text: str = '', ass
         conditions.append('resolution IS ' + ('EMPTY' if state == 'open' else 'NOT EMPTY'))
     if status:
         conditions.append('status = ' + _quoted(status))
-    query = (' AND '.join(conditions) + ' ' if conditions else '') + 'ORDER BY updated DESC, key ASC'
+    sort = {'updated': 'updated DESC', 'oldest': 'created ASC', 'newest': 'created DESC'}.get(order)
+    if sort is None:
+        raise ValueError('order must be updated, oldest or newest.')
+    query = (' AND '.join(conditions) + ' ' if conditions else '') + f'ORDER BY {sort}, key ASC'
     result = search_issues(ctx.jira, query, max(1, min(int(max_results), CHAT_MAX_RESULTS)), start_at)
     return {**result, 'query': query}

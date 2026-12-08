@@ -24,6 +24,14 @@ def test_plain_text_search_allows_plain_words():
     assert len(result["issues"]) == 1
 
 
+def test_ticket_search_can_sort_by_creation_date():
+    jira = FakeJira(issues={"ABC-1": {"summary": "Brake fault"}})
+    oldest = run_tool("jira_search_tickets", jira=jira, assignee="@me", order="oldest")
+    assert oldest["query"].endswith("ORDER BY created ASC, key ASC")
+    assert run_tool("jira_search_tickets", jira=jira)["query"] == "ORDER BY updated DESC, key ASC"
+    assert run_tool("jira_search_tickets", jira=jira, order="sideways")["error"] == "ValueError"
+
+
 def test_advanced_jql_preserved_and_shows_query():
     jira = FakeJira(issues={"ABC-1": {"summary": "Brake fault", "created": "2026-01-01T00:00:00Z"}})
     query = 'project = ABC AND resolution IS EMPTY ORDER BY created ASC'
