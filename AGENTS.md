@@ -40,7 +40,8 @@ Architektur, Tool-Auswahl und Wiederverwendung: `docs/EXTENDING.md`. Standard-Ji
 
 | Datei | Inhalt |
 |---|---|
-| `jira_agent/runtime.py` | baut pro Anfrage den Agenten (System-Prompt `INSTRUCTIONS`, Modell, Tools) |
+| `jira_agent/runtime.py` | baut pro Anfrage den Agenten (Modell, Tools); lädt den System-Prompt aus `jira_agent/prompts/` |
+| `jira_agent/prompts/` | **System-Prompt als Textdateien:** `system.md` (Grundregeln, Platzhalter wie `{name}` nicht umbenennen), `jira.md` (Jira-Regeln), `uploads.md` (Datei-Regeln) |
 | `jira_agent/adapter.py` | Tools → Agents SDK, erzwingt Bestätigung "ja <CODE>" |
 | `jira_agent/llm.py` | Modell-Provider (Azure Team-Key / eigener Key) |
 | `jira_agent/web.py`, `static/` | Zahnrad-UI, Anleitung (`/jira/guide`), Downloads |
