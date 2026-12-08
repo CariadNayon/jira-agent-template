@@ -39,7 +39,8 @@ def jira_search_tickets(ctx: ToolContext, project: str = '', text: str = '', ass
     All filters are combined with AND. Empty filters mean any value. Results use the caller's Jira rights.
     Use jira_get_issue to show full details for a known key and jira_search for advanced JQL only.
 
-    project: optional project key or exact project name; ambiguous names require clarification
+    project: optional project key or exact project name; several keys may be comma-separated (WEST1,E3ACS);
+        ambiguous names require clarification
     text: optional plain text phrase to find in issue text; not JQL or Lucene syntax
     assignee: Jira username, @me for the signed-in Jira user, @unassigned, or empty for anyone
     state: any, open (unresolved, including in progress), or resolved
@@ -61,7 +62,11 @@ def jira_search_tickets(ctx: ToolContext, project: str = '', text: str = '', ass
         _quoted(status)
     conditions = []
     if project:
-        conditions.append('project = ' + _quoted(_resolve_project(ctx.jira, project)))
+        keys = [part.strip() for part in project.split(',')] if ',' in project else []
+        if keys and 1 < len(keys) <= 10 and all(re.fullmatch(r'[A-Za-z][A-Za-z0-9_]+', key) for key in keys):
+            conditions.append('project in (' + ', '.join(_quoted(JiraClient.check_project(key)) for key in keys) + ')')
+        else:
+            conditions.append('project = ' + _quoted(_resolve_project(ctx.jira, project)))
     if text:
         _quoted(text)  # Validate before escaping the nested Lucene phrase.
         phrase = re.sub(r'([+\-&|!(){}\[\]^"~*?:\\/])', r'\\\1', text)

@@ -32,6 +32,13 @@ def test_ticket_search_can_sort_by_creation_date():
     assert run_tool("jira_search_tickets", jira=jira, order="sideways")["error"] == "ValueError"
 
 
+def test_ticket_search_accepts_several_project_keys():
+    jira = FakeJira(issues={"ABC-1": {"summary": "x"}})
+    result = run_tool("jira_search_tickets", jira=jira, project="WEST1, E3ACS", text="approval")
+    assert result["query"].startswith('project in ("WEST1", "E3ACS") AND text ~ ')
+    assert run_tool("jira_search_tickets", jira=jira, project="WEST1,bad key!")["error"] == "ValueError"
+
+
 def test_advanced_jql_preserved_and_shows_query():
     jira = FakeJira(issues={"ABC-1": {"summary": "Brake fault", "created": "2026-01-01T00:00:00Z"}})
     query = 'project = ABC AND resolution IS EMPTY ORDER BY created ASC'
