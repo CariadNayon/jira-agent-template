@@ -25,8 +25,8 @@ def test_develop_chapter_uses_local_start_and_own_deploy():
     html = GUIDE.read_text(encoding="utf-8")
     section = html.split('<section class="part" id="ai-development">', 1)[1].split('<section class="part" id="skills-guide">', 1)[0]
     for text in ("git clone https://cariad.ghe.com/cc-techops/jira-agent-template.git", "uv run start-app",
-                 "http://127.0.0.1:8000", "uv run deploy", "agent-jira-&lt;yourname&gt;", "--with-local-skills",
-                 "start-app --reload", "in a new branch named", "Never push to <code>main</code>"):
+                 "http://127.0.0.1:8000", "start-app --reload", "Use Azure key", "git checkout -b &lt;yourname&gt;-agent",
+                 "git push -u origin &lt;yourname&gt;-agent", "Never push to <code>main</code>", "24/7"):
         assert text in section
     for removed in ("Genie Code", "Deploy with another source", "start-local", "start-app --local", "Node.js,"):
         assert removed not in html
