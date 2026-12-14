@@ -304,7 +304,7 @@
     var key = $("azureKey").value.trim();
     if (!key) return msg("azureMsg", "Please enter a key.", false);
     try { await api("/jira/api/credentials", { method: "POST", body: JSON.stringify({ azure_key: key }) });
-      $("azureKey").value = ""; msg("azureMsg", "Your Azure key is set for this session.", true); }
+      $("azureKey").value = ""; msg("azureMsg", "Your Azure key is set for this session.", true); await load(); notifyPage(); }
     catch (e) { msg("azureMsg", e.message, false); }
   });
   $("azureLogout").addEventListener("click", async function () {

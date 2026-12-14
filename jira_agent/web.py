@@ -108,7 +108,7 @@ def _azure_key_ready(state, settings: dict) -> bool:
     provider = PROVIDERS.get(settings.get("llm_provider") or "")
     if provider is not None and provider.needs_own_key:
         return bool(state.creds.get("azure_key"))
-    return bool((os.environ.get("AZURE_OPENAI_KEY") or "").strip())
+    return bool((os.environ.get("AZURE_OPENAI_KEY") or "").strip() or state.creds.get("azure_key"))
 
 
 _azure_login_lock = threading.Lock()

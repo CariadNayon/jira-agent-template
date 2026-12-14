@@ -96,6 +96,15 @@ def test_missing_team_key_names_the_env_variable(monkeypatch):
     assert llm.central_key({}) == "team-key"
 
 
+def test_team_provider_falls_back_to_session_key(monkeypatch):
+    from jira_agent import llm
+
+    monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)
+    assert llm.central_key({}, {"azure_key": " session-key "}) == "session-key"
+    monkeypatch.setenv("AZURE_OPENAI_KEY", "team-key")
+    assert llm.central_key({}, {"azure_key": "session-key"}) == "team-key"
+
+
 def test_azure_login_loads_team_key_into_memory_only(local_client, monkeypatch):
     import jira_agent.web as web
     monkeypatch.delenv("AZURE_OPENAI_KEY", raising=False)

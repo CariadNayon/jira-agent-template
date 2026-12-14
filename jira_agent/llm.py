@@ -61,9 +61,10 @@ class SetupError(RuntimeError):
     """Fehlende Einrichtung (z. B. Key): wird dem Nutzer gezeigt, ohne Traceback im Log."""
 
 
-def central_key(cfg: dict) -> str:
-    """Team-Key aus der Umgebung: lokal aus .env, auf Databricks aus der App-Ressource "secret"."""
-    key = (os.environ.get("AZURE_OPENAI_KEY") or "").strip()
+def central_key(cfg: dict, creds: dict | None = None) -> str:
+    """Team-Key aus der Umgebung (lokal .env, auf Databricks App-Ressource "secret"),
+    sonst der in den Einstellungen per "Set AI key" gesetzte Key dieser Sitzung."""
+    key = (os.environ.get("AZURE_OPENAI_KEY") or "").strip() or ((creds or {}).get("azure_key") or "").strip()
     if not key:
         raise SetupError("No Azure OpenAI key. Add AZURE_OPENAI_KEY to .env and restart the app, "
                          "or use 'Set AI key' in the settings.")
@@ -71,7 +72,7 @@ def central_key(cfg: dict) -> str:
 
 @provider("azure_central", "Azure OpenAI (team key)")
 def _azure_central(cfg: dict, settings: dict, creds: dict):
-    return _azure_model(central_key(cfg), cfg["azure_endpoint"],
+    return _azure_model(central_key(cfg, creds), cfg["azure_endpoint"],
                         settings.get("azure_api_version") or cfg["api_version"],
                         settings.get("azure_deployment") or cfg["deployment"], **_retry_settings(cfg))
 
